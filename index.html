@@ -186,11 +186,6 @@ button { cursor: pointer; }
 .sub-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .sub-title { font-size: 16px; font-weight: 780; letter-spacing: -0.02em; color: var(--ink-1); }
 .sub-sub { font-size: 11px; color: var(--ink-3); margin-top: 1px; }
-.sub-home-btn {
-  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
-  border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 650;
-}
-.sub-home-btn:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
 
 .sb-search {
   width: 100%; height: 32px; padding: 0 10px; border-radius: 9px;
@@ -771,7 +766,6 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
           <div class="sub-title" id="sub-title">Home</div>
           <div class="sub-sub" id="sub-sub">全局总览与首页常驻快启</div>
         </div>
-        <button type="button" class="sub-home-btn" id="btn-sub-hall" hidden>大厅</button>
       </div>
       <button class="sb-search" id="btn-cmd" title="快速搜索与跳转 (Ctrl+K)">
         <svg class="ic"><use href="#i-search"/></svg>
@@ -1191,9 +1185,6 @@ function renderSidebar() {
   const meta = spaceMeta(activeSpace);
   $('#sub-title').textContent = meta.name;
   $('#sub-sub').textContent = meta.subtitle || '';
-  const hallBtn = $('#btn-sub-hall');
-  hallBtn.hidden = activeSpace === 'home';
-  hallBtn.dataset.open = `space:${activeSpace}`;
 
   let html = '';
   if (activeSpace === 'home') {
