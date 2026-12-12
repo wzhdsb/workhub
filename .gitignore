@@ -1,0 +1,29 @@
+# 浏览器 Profile 与本地桌面缓存（绝不入库）
+.app-profile/
+.desktop-qt-profile/
+.desktop-wv2-profile/
+.icon-cache/
+
+# Python 字节码与缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行日志、进程 PID 与临时文件
+*.log
+*.pid
+*.tmp
+
+# 本机用户偏好、私有配置与动态自定义列表
+local_config.json
+prefs.json
+custom_entries.json
+
+# 密钥与环境变量
+.env
+.env.*
+
+# 系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini

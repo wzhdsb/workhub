@@ -1,0 +1,3 @@
+[submodule "modules/taskmirror"]
+	path = modules/taskmirror
+	url = https://github.com/wzhdsb/taskmirror.git

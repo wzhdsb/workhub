@@ -1,0 +1,49 @@
+{
+  "greeting_name": "",
+  "static_mounts": {
+    "my-site": "D:\\path\\to\\static-site"
+  },
+  "services": {
+    "my_service": {
+      "id": "my_service",
+      "name": "示例本地服务",
+      "port": 8820,
+      "desc": "通过 local_config.json 扩展自定义本地服务（本文件仅作示例，复制为 local_config.json 后生效）",
+      "check_path": "D:\\path\\to\\app.py",
+      "cmd": ["{PYTHON}", "D:\\path\\to\\app.py", "--port", "{PORT}"],
+      "cwd": "D:\\path\\to",
+      "env": {"PYTHONUTF8": "1"},
+      "log_path": "{HERE}\\logs_my_service.log"
+    }
+  },
+  "entries": [
+    {
+      "id": "taskmirror",
+      "space": "infra",
+      "sub_group": "AI & Dev Services",
+      "group": "Infra",
+      "name": "TaskMirror 看板",
+      "subtitle": "内置子模块 SQLite 任务看板 (8801)",
+      "url": "http://127.0.0.1:8801/",
+      "service": "taskmirror",
+      "icon": "kanban",
+      "keywords": "taskmirror 看板 任务 8801 infra"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "dev",
+      "name": "开发工作流模式",
+      "desc": "拉起 TaskMirror 看板 (8801)",
+      "services": ["taskmirror"],
+      "open": ["taskmirror"],
+      "split": false
+    }
+  ],
+  "extra_local_apps": [],
+  "default_pinned_quick": [
+    {"type": "app", "id": "steam"},
+    {"type": "app", "id": "wechat"},
+    {"type": "entry", "id": "taskmirror"}
+  ]
+}

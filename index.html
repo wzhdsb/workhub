@@ -1,0 +1,2262 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1f4f9">
+<link rel="icon" type="image/png" href="/favicon.png">
+<title>WorkHub · Personal PC OS</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  color-scheme: light;
+  --bg: #eef2f8;
+  --bg-subtle: #e4eaf4;
+  --rail: rgba(242, 246, 252, 0.92);
+  --sidebar: rgba(249, 251, 255, 0.86);
+  --surface: #ffffff;
+  --surface-2: #f7f9fd;
+  --surface-hover: #f1f5fc;
+  --ink-1: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #64748b;
+  --line: rgba(15, 23, 42, 0.075);
+  --line-strong: rgba(15, 23, 42, 0.14);
+  --accent: #4f46e5;
+  --accent-2: #2563eb;
+  --accent-grad: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --accent-line: rgba(79, 70, 229, 0.28);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.11);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --red: #dc2626;
+  --red-soft: rgba(220, 38, 38, 0.09);
+  --indigo-fg: #4338ca; --indigo-bg: rgba(79, 70, 229, 0.10);
+  --emerald-fg: #047857; --emerald-bg: rgba(16, 185, 129, 0.11);
+  --violet-fg: #7c3aed; --violet-bg: rgba(139, 92, 246, 0.11);
+  --amber-fg: #b45309; --amber-bg: rgba(245, 158, 11, 0.12);
+  --slate-fg: #334155; --slate-bg: rgba(100, 116, 139, 0.12);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.035), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.05), 0 14px 32px rgba(37, 99, 235, 0.06);
+  --shadow-lg: 0 20px 56px rgba(15, 23, 42, 0.18);
+  --r-xl: 18px;
+  --r-lg: 14px;
+  --r-md: 10px;
+  --r-sm: 8px;
+  --font: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0e15;
+  --bg-subtle: #151b27;
+  --rail: rgba(13, 17, 26, 0.94);
+  --sidebar: rgba(17, 22, 32, 0.88);
+  --surface: #151b26;
+  --surface-2: #1b2230;
+  --surface-hover: #222a3a;
+  --ink-1: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --ink-3: #8b98ae;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --accent: #6366f1;
+  --accent-2: #3b82f6;
+  --accent-grad: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+  --accent-soft: rgba(99, 102, 241, 0.17);
+  --accent-line: rgba(129, 140, 248, 0.36);
+  --green: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.16);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.15);
+  --indigo-fg: #a5b4fc; --indigo-bg: rgba(99, 102, 241, 0.18);
+  --emerald-fg: #34d399; --emerald-bg: rgba(16, 185, 129, 0.16);
+  --violet-fg: #c4b5fd; --violet-bg: rgba(139, 92, 246, 0.18);
+  --amber-fg: #fbbf24; --amber-bg: rgba(245, 158, 11, 0.16);
+  --slate-fg: #cbd5e1; --slate-bg: rgba(148, 163, 184, 0.16);
+  --card-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.40);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.62);
+}
+
+html, body { height: 100%; overflow: hidden; }
+body {
+  font: 500 13px/1.5 var(--font);
+  background: var(--bg);
+  color: var(--ink-1);
+  display: flex;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(640px 440px at 14% -4%, rgba(79, 70, 229, 0.085), transparent 62%),
+    radial-gradient(580px 400px at 96% 8%, rgba(16, 185, 129, 0.07), transparent 60%),
+    radial-gradient(540px 360px at 64% 102%, rgba(245, 158, 11, 0.06), transparent 60%);
+}
+html[data-theme="dark"] body::before {
+  background:
+    radial-gradient(640px 440px at 14% -4%, rgba(99, 102, 241, 0.13), transparent 62%),
+    radial-gradient(580px 400px at 96% 8%, rgba(16, 185, 129, 0.09), transparent 60%);
+}
+[hidden] { display: none !important; }
+button, input, select { font-family: inherit; }
+button { cursor: pointer; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+.ic { width: 15px; height: 15px; flex: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); flex: none; display: inline-block; }
+.dot.ok { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.dot.busy { background: var(--amber); animation: pulse 1.1s infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* ============ 左侧双轨空间栏（Scheme A · Set 2） ============ */
+.sidebar-shell {
+  display: flex; flex: none; height: 100%; z-index: 2; user-select: none;
+}
+
+.space-rail {
+  width: 62px; flex: none; height: 100%;
+  background: var(--rail);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 6px 10px; gap: 6px;
+}
+.rail-logo {
+  width: 38px; height: 38px; border-radius: 11px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm); display: grid; place-items: center; margin-bottom: 4px;
+}
+.rail-logo img { width: 30px; height: 30px; border-radius: 8px; display: block; }
+.rail-items {
+  flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  overflow-y: auto; scrollbar-width: none;
+}
+.rail-items::-webkit-scrollbar { display: none; }
+.rail-btn {
+  position: relative; width: 50px; padding: 8px 2px 7px; border-radius: 12px;
+  border: 1px solid transparent; background: transparent; color: var(--ink-3);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: all 0.16s;
+}
+.rail-btn .ic { width: 18px; height: 18px; }
+.rail-lbl { font-size: 10.5px; font-weight: 680; letter-spacing: -0.01em; line-height: 1.1; }
+.rail-btn:hover { background: var(--surface); color: var(--ink-1); border-color: var(--line); }
+.rail-btn.active {
+  background: var(--surface); color: var(--accent); border-color: var(--accent-line);
+  box-shadow: var(--shadow-sm);
+}
+.rail-btn.active[data-tone="emerald"] { color: var(--emerald-fg); border-color: rgba(16, 185, 129, 0.34); background: var(--emerald-bg); }
+.rail-btn.active[data-tone="amber"] { color: var(--amber-fg); border-color: rgba(245, 158, 11, 0.38); background: var(--amber-bg); }
+.rail-btn.active[data-tone="slate"] { color: var(--ink-1); border-color: var(--line-strong); }
+.rail-btn.active::before {
+  content: ""; position: absolute; left: -6px; top: 10px; bottom: 10px; width: 3px;
+  border-radius: 0 3px 3px 0; background: currentColor;
+}
+.rail-foot { display: flex; flex-direction: column; gap: 5px; align-items: center; padding-top: 6px; border-top: 1px solid var(--line); width: 100%; }
+
+.sub-rail {
+  width: 224px; flex: none; height: 100%;
+  background: var(--sidebar);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  transition: width 0.18s ease, opacity 0.15s ease;
+  overflow: hidden;
+}
+.sidebar-shell.collapsed .sub-rail { width: 0; border-right: none; opacity: 0; pointer-events: none; }
+
+.sub-head {
+  padding: 13px 13px 10px; border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.sub-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sub-title { font-size: 16px; font-weight: 780; letter-spacing: -0.02em; color: var(--ink-1); }
+.sub-sub { font-size: 11px; color: var(--ink-3); margin-top: 1px; }
+.sub-home-btn {
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  border-radius: 7px; padding: 2px 8px; font-size: 11px; font-weight: 650;
+}
+.sub-home-btn:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+
+.sb-search {
+  width: 100%; height: 32px; padding: 0 10px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--surface);
+  box-shadow: var(--shadow-sm); color: var(--ink-3); font-size: 12px;
+  display: flex; align-items: center; gap: 7px; transition: all 0.15s;
+}
+.sb-search:hover { border-color: var(--accent-line); color: var(--ink-1); }
+.sb-kbd {
+  margin-left: auto; font-family: var(--mono); font-size: 10px; font-weight: 600;
+  padding: 1.5px 6px; border-radius: 5px; background: var(--bg-subtle); color: var(--ink-3);
+}
+
+.sb-nav { flex: 1; overflow-y: auto; padding: 6px 9px 12px; }
+.sb-group-title {
+  font-size: 10.5px; font-weight: 740; color: var(--ink-3); letter-spacing: 0.04em;
+  text-transform: uppercase; padding: 12px 7px 5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-item {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 6.5px 8px; border-radius: 9px; border: 1px solid transparent;
+  background: transparent; color: var(--ink-2); text-align: left;
+  font-size: 12.5px; font-weight: 560; transition: all 0.13s;
+}
+.nav-item:hover { background: var(--surface); color: var(--ink-1); box-shadow: 0 1px 2px rgba(15,23,42,0.03); }
+.nav-item.active {
+  background: var(--surface); color: var(--accent); font-weight: 680;
+  border-color: var(--accent-line); box-shadow: var(--shadow-sm);
+}
+.nav-badge {
+  width: 22px; height: 22px; border-radius: 6px; display: inline-grid; place-items: center; flex: none;
+}
+.nav-badge .ic { width: 13px; height: 13px; }
+.nav-mini-img { width: 20px; height: 20px; border-radius: 5px; object-fit: contain; flex: none; background: var(--surface-2); }
+.tone-indigo { color: var(--indigo-fg); background: var(--indigo-bg); }
+.tone-emerald { color: var(--emerald-fg); background: var(--emerald-bg); }
+.tone-violet { color: var(--violet-fg); background: var(--violet-bg); }
+.tone-amber { color: var(--amber-fg); background: var(--amber-bg); }
+.tone-slate { color: var(--slate-fg); background: var(--slate-bg); }
+
+.nav-item .sb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-count { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); background: var(--bg-subtle); padding: 1px 6px; border-radius: 999px; }
+.nav-item .sb-actions { display: none; align-items: center; gap: 2px; }
+.nav-item:hover .sb-actions { display: inline-flex; }
+.nav-item:hover .sb-dot-wrap { display: none; }
+.nav-mini {
+  width: 20px; height: 20px; border-radius: 5px; border: none; background: transparent;
+  color: var(--ink-3); display: inline-grid; place-items: center;
+}
+.nav-mini:hover { background: var(--bg-subtle); color: var(--accent); }
+.nav-mini.danger:hover { color: var(--red); background: var(--red-soft); }
+
+.sb-foot {
+  padding: 9px 10px; border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 6px;
+}
+.sb-foot-btn {
+  flex: 1; height: 31px; border-radius: 8px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  transition: all 0.14s; box-shadow: var(--shadow-sm);
+}
+.sb-foot-btn:hover { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+
+.icon-btn {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent;
+  background: transparent; color: var(--ink-2); display: inline-grid; place-items: center;
+  transition: all 0.14s; flex: none;
+}
+.icon-btn:hover { background: var(--surface); color: var(--ink-1); border-color: var(--line); }
+.icon-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+
+/* ============ 右侧工作区：精简无重复胶囊标签栏 ============ */
+.stage { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; z-index: 1; }
+.tabbar {
+  height: 44px; flex: none; position: relative; z-index: 15;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 8px; padding: 0 14px;
+}
+.tabs {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid transparent;
+  background: transparent; color: var(--ink-2); font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none;
+  transition: all 0.14s;
+}
+.tab:hover { background: var(--surface-hover); color: var(--ink-1); }
+.tab.active {
+  background: var(--surface); color: var(--ink-1); border-color: var(--line-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.tab.active-r { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.tab-close {
+  width: 16px; height: 16px; border-radius: 999px; border: none; background: transparent;
+  color: var(--ink-3); font-size: 13px; line-height: 1; display: inline-grid; place-items: center;
+}
+.tab-close:hover { background: var(--red-soft); color: var(--red); }
+
+.tabbar-tools { display: flex; align-items: center; gap: 6px; flex: none; padding-left: 8px; border-left: 1px solid var(--line); position: relative; }
+.svc-pill-btn {
+  height: 28px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--ink-1); font-size: 11.5px; font-weight: 650;
+  display: inline-flex; align-items: center; gap: 6px; transition: all 0.14s;
+}
+.svc-pill-btn:hover, .svc-pill-btn.active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+
+.svc-popover {
+  position: absolute; right: 0; top: 38px; width: 318px; z-index: 60;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  padding: 12px; display: flex; flex-direction: column; gap: 10px;
+}
+.pop-sec-title { font-size: 11px; font-weight: 740; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.pop-mode-grid { display: flex; flex-direction: column; gap: 6px; }
+.pop-mode-btn {
+  width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-1);
+  font-size: 12px; font-weight: 640; display: flex; flex-direction: column; gap: 2px; transition: all 0.14s;
+}
+.pop-mode-btn span { font-size: 11px; font-weight: 500; color: var(--ink-3); }
+.pop-mode-btn:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+.pop-svc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.pop-svc-chip {
+  padding: 5px 7px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2);
+  font-size: 11px; display: flex; align-items: center; justify-content: space-between; gap: 4px;
+  color: var(--ink-2);
+}
+.pop-svc-chip:hover { border-color: var(--accent-line); color: var(--ink-1); }
+
+.zoom-select {
+  height: 28px; padding: 0 7px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  font-size: 11.5px; font-weight: 640; outline: none; cursor: pointer;
+}
+.zoom-select:hover, .zoom-select:focus { border-color: var(--accent-line); color: var(--ink-1); }
+
+/* ============ 融合桌面模式（为 Seelen UI 底部 Dock 预留安全区） ============ */
+body.desktop-mode .space-rail,
+body.desktop-mode .sub-rail { padding-bottom: 76px; }
+body.desktop-mode .dash { padding-bottom: 96px; }
+body.desktop-mode .pane-body { padding-bottom: 74px; }
+
+/* ============ 视口 & 分屏 ============ */
+.viewport { flex: 1; min-height: 0; display: flex; position: relative; }
+.pane { flex: 1; min-width: 260px; height: 100%; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.pane-bar {
+  height: 31px; flex: none; padding: 0 12px; background: var(--surface-2);
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
+  font-size: 11.5px; color: var(--ink-2);
+}
+.pane.focused .pane-bar { background: var(--accent-soft); color: var(--accent); }
+.pane-title { font-weight: 680; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane-url { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.pane-body { flex: 1; min-height: 0; position: relative; }
+.splitter { width: 5px; flex: none; cursor: col-resize; background: var(--line); transition: background 0.15s; }
+.splitter:hover, .splitter.dragging { background: var(--accent); }
+
+.frame-slot { position: absolute; inset: 0; background: var(--surface); }
+.frame-slot iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+.frame-loading {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; background: var(--bg); color: var(--ink-2);
+}
+.spinner {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2.5px solid var(--line-strong); border-top-color: var(--accent);
+  animation: spin 0.75s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============ 仪表盘 & 五空间大厅共用容器 ============ */
+.dash { position: absolute; inset: 0; overflow-y: auto; padding: 20px 26px 46px; }
+.dash-in { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+.dash-hero {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: 20px 24px; box-shadow: var(--shadow-md), var(--card-hi);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+}
+.dash-hero::before {
+  content: ""; position: absolute; right: -40px; top: -70px; width: 320px; height: 220px;
+  background: radial-gradient(closest-side, rgba(79, 70, 229, 0.11), transparent 72%);
+  pointer-events: none;
+}
+.hero-left { display: flex; flex-direction: column; gap: 8px; min-width: 280px; flex: 1; position: relative; }
+.hero-greeting { font-size: 20px; font-weight: 780; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero-time { font-size: 12px; font-weight: 600; color: var(--ink-3); font-family: var(--mono); }
+.hero-sub { font-size: 12.5px; color: var(--ink-2); }
+.hero-search {
+  margin-top: 2px; max-width: 440px; height: 37px; padding: 0 13px;
+  border-radius: 11px; border: 1px solid var(--line-strong);
+  background: var(--surface-2); color: var(--ink-3);
+  display: flex; align-items: center; gap: 9px; font-size: 12.5px;
+  transition: all 0.15s; box-shadow: inset 0 1px 2px rgba(15,23,42,0.03);
+}
+.hero-search:hover { border-color: var(--accent-line); background: var(--surface); color: var(--ink-1); box-shadow: 0 0 0 3px var(--accent-soft); }
+.hero-search .sb-kbd { background: var(--surface); border: 1px solid var(--line); }
+
+.hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; position: relative; }
+.hero-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+
+.switch { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 620; color: var(--ink-2); cursor: pointer; }
+.switch input { display: none; }
+.switch .track { width: 32px; height: 18px; border-radius: 999px; background: var(--line-strong); position: relative; transition: background 0.18s; }
+.switch .track::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; top: 2px; left: 2px; transition: transform 0.18s; box-shadow: 0 1px 3px rgba(0,0,0,0.22); }
+.switch input:checked + .track { background: var(--green); }
+.switch input:checked + .track::after { transform: translateX(14px); }
+
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.sec-title-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sec-head h3 { font-size: 13.5px; font-weight: 760; color: var(--ink-1); letter-spacing: -0.01em; }
+.sec-head span { font-size: 11.5px; color: var(--ink-3); }
+
+/* Telemetry · 风格 1 Apple 圆环四卡驾驶舱 */
+.tel-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.tel-card {
+  position: relative; overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 15px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  box-shadow: var(--shadow-sm), var(--card-hi); transition: all 0.16s; text-align: left; color: inherit;
+}
+.tel-card[data-open] { cursor: pointer; }
+.tel-card:hover { transform: translateY(-1px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.tel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.tel-info { flex: 1; min-width: 0; }
+.tel-kicker { font-size: 11px; font-weight: 660; color: var(--ink-3); letter-spacing: 0.01em; }
+.tel-val { font-size: 15.5px; font-weight: 780; color: var(--ink-1); letter-spacing: -0.02em; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.tel-sub { font-size: 11px; color: var(--ink-3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
+.tel-ring { width: 52px; height: 52px; flex: none; }
+.tel-ring-arc { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.tel-bar { height: 5px; width: 100%; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+.tel-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--accent-grad); transition: width 0.5s ease; }
+.tel-foot { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--ink-3); width: 100%; }
+.tel-badge {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 680;
+  padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap;
+}
+.tel-tasks { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+.tel-task-item { font-size: 12px; font-weight: 600; color: var(--ink-1); display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tel-task-item span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tel-clock { font-family: var(--mono); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-1); font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 3px; }
+@media (max-width: 1120px) { .tel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Quick Launch · 首页常驻醒目快启 */
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+.quick-tile {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 13px 14px; display: flex; align-items: center; gap: 11px;
+  cursor: pointer; text-align: left; transition: all 0.16s;
+  box-shadow: var(--shadow-sm), var(--card-hi);
+}
+.quick-tile:hover { transform: translateY(-2px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.quick-tile::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 2px; opacity: 0;
+  background: var(--accent-grad); transition: opacity 0.16s;
+}
+.quick-tile:hover::after { opacity: 1; }
+.quick-ic {
+  width: 36px; height: 36px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.quick-ic img { width: 100%; height: 100%; object-fit: cover; }
+.quick-ic img.icon-fit { object-fit: contain; padding: 4px; }
+.quick-info { flex: 1; min-width: 0; }
+.quick-name { font-size: 12.8px; font-weight: 720; color: var(--ink-1); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quick-sub { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+/* 四大空间态势卡 (2x2) */
+.space-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.space-card {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: 17px 18px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: var(--shadow-sm), var(--card-hi); transition: all 0.18s;
+}
+.space-card::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px;
+  background: var(--accent-grad);
+}
+.space-card[data-tone="emerald"]::before { background: linear-gradient(90deg, #059669, #10b981); }
+.space-card[data-tone="amber"]::before { background: linear-gradient(90deg, #d97706, #8b5cf6); }
+.space-card[data-tone="slate"]::before { background: linear-gradient(90deg, #475569, #64748b); }
+.space-card:hover { transform: translateY(-1px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.space-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.space-card-title { font-size: 16px; font-weight: 780; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+.space-card-sub { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.space-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.space-chip {
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--ink-1); text-align: left;
+  font-size: 12px; font-weight: 630; display: flex; align-items: center; gap: 7px;
+  transition: all 0.14s; min-width: 0;
+}
+.space-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.space-chip:hover { border-color: var(--accent-line); background: var(--surface); }
+
+/* 折叠服务健康抽屉 */
+.drawer-bar {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 11px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; transition: all 0.15s; box-shadow: var(--shadow-sm); flex-wrap: wrap;
+}
+.drawer-bar:hover { border-color: var(--accent-line); }
+.drawer-ports { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.port-tag {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  padding: 2px 7px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
+}
+
+/* 空间大厅通用卡片 */
+.hall-banner {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap; box-shadow: var(--shadow-sm), var(--card-hi);
+}
+.hall-title { font-size: 19px; font-weight: 790; letter-spacing: -0.02em; display: flex; align-items: center; gap: 9px; }
+.hall-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
+.hall-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* 服务矩阵与入口网格 */
+.svc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 10px; }
+.svc-card {
+  position: relative; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 13px 14px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: var(--shadow-sm), var(--card-hi);
+}
+.svc-card.is-up { border-color: rgba(5, 150, 105, 0.25); }
+.svc-card.is-up::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--green); }
+.svc-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.svc-name { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svc-port { font-family: var(--mono); font-size: 11px; color: var(--ink-3); font-weight: 600; }
+.svc-desc { font-size: 11px; color: var(--ink-3); line-height: 1.45; min-height: 2.8em; }
+.svc-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; }
+.svc-btns { display: inline-flex; gap: 5px; }
+
+.entry-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; }
+.entry-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 13px 14px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all 0.16s; box-shadow: var(--shadow-sm), var(--card-hi);
+}
+.entry-card:hover { transform: translateY(-1px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.entry-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.entry-ic .ic { width: 17px; height: 17px; }
+.entry-info { flex: 1; min-width: 0; }
+.entry-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.entry-sub { font-size: 11px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+
+/* Arcade Steam 游戏海报卡 */
+.steam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.steam-card {
+  position: relative; overflow: hidden; border-radius: var(--r-xl);
+  border: 1px solid var(--line); background: var(--surface);
+  box-shadow: var(--shadow-sm), var(--card-hi); transition: all 0.18s;
+  display: flex; flex-direction: column;
+}
+.steam-card:hover { transform: translateY(-2px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.steam-cover {
+  position: relative; aspect-ratio: 460 / 215; overflow: hidden;
+  background: linear-gradient(135deg, #1e293b 0%, #312e81 55%, #7c2d12 100%);
+}
+.steam-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+.steam-card:hover .steam-cover img { transform: scale(1.03); }
+.steam-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.72), transparent 55%);
+  display: flex; align-items: flex-end; justify-content: space-between; padding: 10px 12px;
+}
+.steam-pill {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: #f8fafc;
+  background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(6px);
+  padding: 2px 8px; border-radius: 999px;
+}
+.steam-body { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.steam-name { font-size: 13.5px; font-weight: 740; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steam-meta { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+
+/* 桌面软件 & 文件箱 */
+.desk-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 12px 15px; box-shadow: var(--shadow-sm);
+}
+.desk-search {
+  flex: 1; min-width: 220px; height: 34px; padding: 0 12px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink-1);
+  font-size: 13px; outline: none;
+}
+.desk-search:focus { border-color: var(--accent); background: var(--surface); }
+.desk-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.desk-cat {
+  height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--ink-2); font-size: 12px; font-weight: 640;
+}
+.desk-cat.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.desk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.dapp-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 11px 13px; display: flex; align-items: center; gap: 11px; cursor: pointer;
+  transition: all 0.15s; box-shadow: var(--shadow-sm), var(--card-hi); text-align: left;
+}
+.dapp-card:hover { transform: translateY(-1px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
+.dapp-ic {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; font-size: 16px; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent);
+}
+.dapp-img {
+  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  object-fit: contain; padding: 3px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.dapp-img-sm { width: 30px; height: 30px; border-radius: 8px; padding: 2px; }
+.dapp-info { flex: 1; min-width: 0; }
+.dapp-name { font-size: 12.5px; font-weight: 720; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dapp-sub { font-size: 11px; color: var(--ink-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-list { display: flex; flex-direction: column; gap: 8px; }
+.file-row {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 10px 14px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-sm);
+}
+.file-row:hover { border-color: var(--accent-line); background: var(--surface-2); }
+.file-main { flex: 1; min-width: 0; cursor: pointer; }
+.file-name { font-size: 13px; font-weight: 680; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 31px; padding: 0 13px; border-radius: 9px; font-size: 12px; font-weight: 640;
+  border: 1px solid transparent; white-space: nowrap; transition: all 0.15s;
+}
+.btn-primary { background: var(--accent-grad); color: #fff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25); }
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.32); }
+.btn-ghost { background: var(--surface); color: var(--ink-1); border-color: var(--line-strong); }
+.btn-ghost:hover { background: var(--surface-hover); border-color: var(--accent-line); }
+.btn-sm { height: 26px; padding: 0 10px; font-size: 11.5px; border-radius: 8px; }
+.btn-danger:hover { color: var(--red); border-color: rgba(220,38,38,0.35); background: var(--red-soft); }
+.btn:disabled { opacity: 0.48; pointer-events: none; }
+
+/* ============ 弹窗：Ctrl+K / 添加项目 / 自定义首页快启 ============ */
+.modal-bg {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(15, 23, 42, 0.36); backdrop-filter: blur(4px);
+  display: grid; place-items: start center; padding-top: 9vh;
+}
+.modal {
+  width: min(580px, 92vw); background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-lg); overflow: hidden;
+}
+.cmd-input-wrap { display: flex; align-items: center; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.cmd-input-wrap input { flex: 1; border: none; outline: none; background: transparent; font-size: 14px; color: var(--ink-1); }
+.cmd-list { max-height: 360px; overflow-y: auto; padding: 6px; }
+.cmd-item {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 9px; border: none; background: transparent;
+  color: var(--ink-1); text-align: left; font-size: 13px; font-weight: 560;
+}
+.cmd-item.sel, .cmd-item:hover { background: var(--accent-soft); color: var(--accent); }
+.cmd-item .sub { font-size: 11.5px; color: var(--ink-3); margin-left: auto; }
+.cmd-foot { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 11px; color: var(--ink-3); display: flex; gap: 14px; }
+
+.form-box { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
+.form-box h3 { font-size: 15px; font-weight: 740; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.field input, .field select {
+  height: 35px; padding: 0 11px; border-radius: 9px;
+  border: 1px solid var(--line-strong); background: var(--surface-2);
+  color: var(--ink-1); font-size: 13px; outline: none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+.quick-pick-list { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.qp-group-title { font-size: 11px; font-weight: 740; color: var(--ink-3); margin-bottom: 5px; }
+.qp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.qp-item {
+  display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--surface-2); cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--ink-1);
+}
+.qp-item:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.qp-item input { accent-color: var(--accent); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(8px);
+  padding: 8px 16px; border-radius: 999px; background: var(--ink-1); color: var(--surface);
+  font-size: 12.5px; font-weight: 600; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+  opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 99;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 1120px) {
+  .svc-grid, .desk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .entry-grid, .steam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .space-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18.5" r="2"/><path d="M7 18.5h4a4 4 0 0 0 4-4v-5a4 4 0 0 1 4-4h1.5"/><path d="M17.5 2.5 20.5 5.5l-3 3"/></symbol>
+    <symbol id="i-kanban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2.5-6.5 4.5 13 2.5-6.5H21"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 4.8-9 4.8L3 7.8 12 3Z"/><path d="m4.7 12.6 7.3 3.9 7.3-3.9"/><path d="m4.7 16.8 7.3 3.9 7.3-3.9"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 4v4M9 13h.01M15 13h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-graduation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 10 10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="11" rx="4"/><path d="M7 12.5h4M9 10.5v4M15.5 11.5h.01M17.5 13.5h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5V8h-4.5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h5v5M10 14 19 5M19 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h4"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a6.8 6.8 0 0 0 11 11Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  </defs>
+</svg>
+
+<div class="sidebar-shell" id="sidebar-shell">
+  <!-- 最左 62px 一级空间轨 -->
+  <nav class="space-rail" aria-label="一级空间导航">
+    <button type="button" class="rail-logo" data-space-jump="home" title="WorkHub · Home"><img src="/favicon.png" alt="WorkHub"></button>
+    <div class="rail-items" id="rail-items"></div>
+    <div class="rail-foot">
+      <button class="icon-btn" id="btn-collapse" title="折叠 / 展开二级栏"><svg class="ic"><use href="#i-panel"/></svg></button>
+      <button class="icon-btn" id="btn-theme" title="切换浅色 / 深色主题"><svg class="ic" id="theme-ic"><use href="#i-moon"/></svg></button>
+    </div>
+  </nav>
+
+  <!-- 旁边 224px 当前空间子栏 -->
+  <aside class="sub-rail" id="sub-rail">
+    <div class="sub-head">
+      <div class="sub-title-row">
+        <div>
+          <div class="sub-title" id="sub-title">Home</div>
+          <div class="sub-sub" id="sub-sub">全局总览与首页常驻快启</div>
+        </div>
+        <button type="button" class="sub-home-btn" id="btn-sub-hall" hidden>大厅</button>
+      </div>
+      <button class="sb-search" id="btn-cmd" title="快速搜索与跳转 (Ctrl+K)">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <span>搜索入口 / 游戏 / 软件…</span>
+        <span class="sb-kbd">Ctrl K</span>
+      </button>
+    </div>
+
+    <nav class="sb-nav" id="sb-nav"></nav>
+
+    <div class="sb-foot">
+      <button class="sb-foot-btn" id="btn-add-entry" title="添加自定义网页或技术项目"><svg class="ic"><use href="#i-plus"/></svg><span>添加项目 / 入口</span></button>
+    </div>
+  </aside>
+</div>
+
+<div class="stage">
+  <div class="tabbar">
+    <div class="tabs" id="tabs"></div>
+    <div class="tabbar-tools">
+      <button type="button" class="svc-pill-btn" id="btn-svc-popover" title="查看服务状态与快捷切换场景">
+        <span class="dot ok" id="svc-summary-dot"></span>
+        <span id="svc-summary-text">服务 9/9</span>
+        <span>▾</span>
+      </button>
+      <div class="svc-popover" id="svc-popover" hidden></div>
+
+      <select id="zoom-select" class="zoom-select" title="调节 WorkHub 界面与字体缩放">
+        <option value="0.9">缩放 90%</option>
+        <option value="1" selected>缩放 100%</option>
+        <option value="1.1">缩放 110%</option>
+        <option value="1.2">缩放 120%</option>
+        <option value="1.3">缩放 130%</option>
+      </select>
+      <button class="icon-btn" id="btn-reload-frame" title="刷新当前视图"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button class="icon-btn" id="btn-open-ext" title="在独立浏览器标签打开当前页"><svg class="ic"><use href="#i-ext"/></svg></button>
+      <button class="icon-btn" id="btn-swap-panes" title="左右分屏互换" hidden><svg class="ic" style="transform:rotate(90deg)"><use href="#i-swap"/></svg></button>
+      <button class="icon-btn" id="btn-split" title="开启 / 关闭左右分屏对照"><svg class="ic"><use href="#i-split"/></svg></button>
+    </div>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div class="pane focused" id="pane-left">
+      <div class="pane-bar" id="bar-left" hidden>
+        <span class="pane-title" id="title-left">主视图</span>
+        <span class="pane-url" id="url-left"></span>
+      </div>
+      <div class="pane-body" id="body-left">
+        <div class="dash" id="dashboard"></div>
+        <div class="dash" id="view-space-infra" hidden></div>
+        <div class="dash" id="view-space-studio" hidden></div>
+        <div class="dash" id="view-space-arcade" hidden></div>
+        <div class="dash" id="view-space-system" hidden></div>
+      </div>
+    </div>
+
+    <div class="splitter" id="splitter" hidden></div>
+
+    <div class="pane" id="pane-right" hidden>
+      <div class="pane-bar" id="bar-right">
+        <span class="pane-title" id="title-right">右分屏（点左侧分屏图标放入）</span>
+        <span class="pane-url" id="url-right"></span>
+        <button class="nav-mini" id="btn-close-right" title="关闭分屏">×</button>
+      </div>
+      <div class="pane-body" id="body-right"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Ctrl+K 命令面板 -->
+<div class="modal-bg" id="cmd-modal" hidden>
+  <div class="modal" role="dialog" aria-label="快速跳转">
+    <div class="cmd-input-wrap">
+      <svg class="ic" style="color:var(--ink-3)"><use href="#i-search"/></svg>
+      <input id="cmd-input" type="text" placeholder="搜索空间、Web 项目、Steam 游戏或本机软件…">
+    </div>
+    <div class="cmd-list" id="cmd-list"></div>
+    <div class="cmd-foot">
+      <span>↑↓ 选择</span>
+      <span>Enter 打开</span>
+      <span>Shift+Enter 分屏打开</span>
+      <span>Esc 关闭</span>
+    </div>
+  </div>
+</div>
+
+<!-- 添加自定义网页 / 技术项目弹窗 -->
+<div class="modal-bg" id="add-modal" hidden>
+  <div class="modal" role="dialog" aria-label="添加自定义入口" style="width:min(460px,92vw);">
+    <form class="form-box" id="add-form">
+      <h3>添加入口 / 挂载技术项目</h3>
+      <div class="field"><label for="f-name">名称</label><input id="f-name" required placeholder="例如：VLA 训练监控台 / 文档站"></div>
+      <div class="field"><label for="f-url">页面地址</label><input id="f-url" required placeholder="http://127.0.0.1:8820/ 或任意网址"></div>
+      <div class="field">
+        <label for="f-space">所属空间</label>
+        <select id="f-space">
+          <option value="studio">Studio · 作品集 / 论文 / 技术项目</option>
+          <option value="infra">Infra · 研发与 AI 基建</option>
+          <option value="arcade">Arcade · 娱乐与自研项目</option>
+          <option value="system">System · 本机系统入口</option>
+        </select>
+      </div>
+      <div class="field"><label for="f-subgroup">子分类名</label><input id="f-subgroup" value="Tech Projects" placeholder="Tech Projects / Portfolio & Resume / Papers & Research"></div>
+      <div class="field"><label for="f-sub">简短说明（可选）</label><input id="f-sub" placeholder="可留空"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="btn-add-cancel">取消</button>
+        <button type="submit" class="btn btn-primary">保存并添加到空间</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 自定义首页醒目快启弹窗 -->
+<div class="modal-bg" id="quick-modal" hidden>
+  <div class="modal" role="dialog" aria-label="自定义首页常驻快启" style="width:min(620px,94vw);">
+    <form class="form-box" id="quick-form">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3>自定义首页 Quick Launch 快启项</h3>
+        <span style="font-size:11.5px;color:var(--ink-3);">勾选后即显现在 Home 最醒目位置（最多 16 项）</span>
+      </div>
+      <input id="quick-filter" type="text" placeholder="搜索要加入首页的入口、软件或 Steam 游戏…" style="height:34px;padding:0 11px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-1);font-size:12.5px;outline:none;">
+      <div class="quick-pick-list" id="quick-pick-list"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="btn-quick-reset">恢复默认推荐</button>
+        <button type="button" class="btn btn-ghost" id="btn-quick-cancel">取消</button>
+        <button type="submit" class="btn btn-primary">保存快启配置</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+const TOKEN = '__TOKEN__';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iconSvg = id => `<svg class="ic"><use href="#i-${esc(id || 'link')}"/></svg>`;
+const IS_DESKTOP = new URLSearchParams(location.search).get('desktop') === '1';
+if (IS_DESKTOP) document.body.classList.add('desktop-mode');
+
+const SPACE_ICON_MAP = {
+  home: 'grid',
+  infra: 'cpu',
+  studio: 'graduation',
+  arcade: 'gamepad',
+  system: 'monitor',
+};
+
+const TONE_MAP = {
+  infra: 'tone-indigo',
+  studio: 'tone-emerald',
+  arcade: 'tone-amber',
+  system: 'tone-slate',
+};
+
+let W = {
+  spaces: [], entries: [], services: [], workflows: [], scenes: [],
+  active_scene: 'all', local_apps: [],
+  prefs: {theme: 'light', sidebar_collapsed: false, active_scene: 'all', ui_zoom: 1, pinned_quick: []},
+  autostart: false,
+};
+let D_ITEMS = {folders: [], files: [], apps: []};
+let ARCADE_STATE = {games: [], scanned_at: 0, cached: false};
+let TELEMETRY = null;
+let lastTelemetrySig = '';
+let dAppQuery = '';
+let dAppCat = '全部';
+let dFileQuery = '';
+let sysSubMode = 'apps';
+let studioSubFilter = 'all';
+let svcMatrixExpanded = false;
+let activeSpace = 'home';
+
+const BUILTIN_VIEW_META = {
+  'home': {id: 'home', name: 'Home', icon: 'grid', url: 'workhub://home'},
+  'space:infra': {id: 'space:infra', name: 'Infra', icon: 'cpu', url: 'workhub://infra'},
+  'space:studio': {id: 'space:studio', name: 'Studio', icon: 'graduation', url: 'workhub://studio'},
+  'space:arcade': {id: 'space:arcade', name: 'Arcade', icon: 'gamepad', url: 'workhub://arcade'},
+  'space:system': {id: 'space:system', name: 'System', icon: 'monitor', url: 'workhub://system'},
+};
+const isBuiltinView = id => Object.prototype.hasOwnProperty.call(BUILTIN_VIEW_META, id);
+
+let openTabs = ['home'];
+let leftId = 'home';
+let rightId = null;
+let splitMode = false;
+let focusedPane = 'left';
+const mountedSlots = new Map();
+const startingServices = new Set();
+
+async function api(path, body) {
+  const init = body === undefined ? {} : {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-Token': TOKEN},
+    body: JSON.stringify(body),
+  };
+  const r = await fetch(path, init);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+  return d;
+}
+
+let toastTimer;
+function toast(msg, long) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), long ? 5000 : 2400);
+}
+
+const findEntry = id => W.entries.find(e => e.id === id);
+const spaceMeta = id => (W.spaces || []).find(s => s.id === id) || {id, name: id, rail_label: id, subtitle: '', desc: '', tone: 'indigo'};
+
+function greetingText() {
+  const h = new Date().getHours();
+  const suffix = W.greeting_name ? ('，' + W.greeting_name) : '';
+  if (h < 6) return '夜深了' + suffix;
+  if (h < 12) return '早上好' + suffix;
+  if (h < 14) return '中午好' + suffix;
+  if (h < 18) return '下午好' + suffix;
+  return '晚上好' + suffix;
+}
+
+function nowClock() {
+  const d = new Date();
+  return d.toLocaleDateString('zh-CN', {month: 'numeric', day: 'numeric', weekday: 'short'}) + ' · ' +
+    d.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit', hour12: false});
+}
+
+function nowFullTime() {
+  return new Date().toLocaleTimeString('zh-CN', {hour12: false});
+}
+
+function nowFullDate() {
+  return new Date().toLocaleDateString('zh-CN', {year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'});
+}
+
+function telRingSvg(pct, colorCss, label) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const off = c * (1 - clamped / 100);
+  return `<svg class="tel-ring" viewBox="0 0 52 52" aria-hidden="true">` +
+    `<circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--line-strong)" stroke-width="4.5"></circle>` +
+    `<circle cx="26" cy="26" r="${r}" fill="none" stroke="${colorCss}" stroke-width="4.5" stroke-linecap="round" ` +
+      `stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 26 26)" class="tel-ring-arc"></circle>` +
+    `<text x="26" y="30" text-anchor="middle" font-size="11.5" font-weight="750" fill="var(--ink-1)" class="mono">${esc(label)}</text>` +
+  `</svg>`;
+}
+
+function renderTelemetryCardsHtml() {
+  const t = TELEMETRY;
+  const upSvcs = t?.services?.up ?? W.services.filter(s => s.up).length;
+  const totSvcs = t?.services?.total ?? W.services.length;
+  const memPct = t?.mem?.pct ?? 0;
+  const memStr = t?.mem?.total_gb ? `${t.mem.used_gb} / ${t.mem.total_gb} GB` : '读取中…';
+  const gpuSub = t?.gpu
+    ? `${t.gpu.name} · ${t.gpu.temp_c}°C · CPU ${t.cpu_pct}%`
+    : `CPU ${t ? t.cpu_pct + '%' : '检测中…'}`;
+  const memColor = memPct > 80 ? 'var(--amber)' : 'var(--accent)';
+
+  const pxUp = !!t?.proxy?.up;
+  const pxNode = t?.proxy?.node || (t ? '未连接' : '探测中…');
+  const svcPct = totSvcs ? Math.round((upSvcs / totSvcs) * 100) : 0;
+
+  const tmDoing = t?.taskmirror?.doing ?? 0;
+  const tmPend = t?.taskmirror?.pending ?? 0;
+  const tmTitles = t?.taskmirror?.titles || [];
+  const dprPct = Math.round((window.devicePixelRatio || 1) * 100);
+
+  return `
+    <div class="tel-card">
+      <div class="tel-top">
+        <div class="tel-info">
+          <div class="tel-kicker">本机性能 · 内存 / GPU</div>
+          <div class="tel-val">${esc(memStr)}</div>
+          <div class="tel-sub">${esc(gpuSub)}</div>
+        </div>
+        ${telRingSvg(memPct, memColor, memPct + '%')}
+      </div>
+      <div class="tel-bar"><span style="width:${memPct}%"></span></div>
+    </div>
+
+    <button type="button" class="tel-card" data-open="proxy-panel" title="点击打开代理控制中心">
+      <div class="tel-top">
+        <div class="tel-info">
+          <div class="tel-kicker">网络代理 & 本地服务</div>
+          <div class="tel-val">${esc(pxNode)}</div>
+          <div class="tel-sub"><span class="dot ${pxUp ? 'ok' : ''}"></span><span>${pxUp ? '7890 内核运行中' : '代理未启动'}</span></div>
+        </div>
+        ${telRingSvg(svcPct, 'var(--green)', `${upSvcs}/${totSvcs}`)}
+      </div>
+      <div class="tel-foot"><span>后台服务 ${upSvcs}/${totSvcs} 在线</span><span style="color:var(--accent);font-weight:650;">节点面板 →</span></div>
+    </button>
+
+    <button type="button" class="tel-card" data-open="taskmirror" title="点击打开 TaskMirror 看板">
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;">
+        <span class="tel-kicker">TaskMirror 活跃任务</span>
+        <span class="tel-badge">${tmDoing} 进行 · ${tmPend} 待办</span>
+      </div>
+      <div class="tel-tasks">
+        ${tmTitles.length
+          ? tmTitles.map(ttl => `<div class="tel-task-item"><span class="dot ok"></span><span>${esc(ttl)}</span></div>`).join('')
+          : `<div class="tel-sub">${t?.taskmirror?.up ? '暂无活跃待办任务' : 'TaskMirror 待启动 · 点击打开'}</div>`}
+      </div>
+    </button>
+
+    <div class="tel-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:6px;">
+        <span class="tel-kicker">今日时间 · 桌面状态</span>
+        <span class="tel-badge">${dprPct}% HiDPI</span>
+      </div>
+      <div class="tel-clock" id="live-big-clock">${esc(nowFullTime())}</div>
+      <div class="tel-foot"><span>${esc(nowFullDate())}</span></div>
+    </div>
+  `;
+}
+
+async function loadTelemetry() {
+  try {
+    const next = await api('/api/telemetry');
+    const sig = JSON.stringify([next.cpu_pct, next.mem, next.gpu, next.services, next.proxy, next.taskmirror]);
+    TELEMETRY = next;
+    if (sig === lastTelemetrySig) return;
+    lastTelemetrySig = sig;
+    const grid = $('#telemetry-grid');
+    if (grid) grid.innerHTML = renderTelemetryCardsHtml();
+  } catch (e) {}
+}
+
+function formatSize(b) {
+  if (!b) return '0 B';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(1) + ' GB';
+}
+
+function appBadgeChar(name) {
+  const s = String(name || '').trim();
+  return s ? s[0].toUpperCase() : 'A';
+}
+
+function applyPrefs() {
+  const theme = W.prefs?.theme === 'dark' ? 'dark' : 'light';
+  if (document.documentElement.dataset.theme !== theme) {
+    document.documentElement.dataset.theme = theme;
+    $('#theme-ic').innerHTML = theme === 'dark' ? '<use href="#i-sun"/>' : '<use href="#i-moon"/>';
+  }
+  $('#sidebar-shell').classList.toggle('collapsed', !!W.prefs?.sidebar_collapsed);
+  const z = Number(W.prefs?.ui_zoom) || 1;
+  const targetZoom = z === 1 ? '' : String(z);
+  if (document.documentElement.style.zoom !== targetZoom) {
+    document.documentElement.style.zoom = targetZoom;
+  }
+  const zs = $('#zoom-select');
+  if (zs) {
+    const val = String(z === 1 ? 1 : z);
+    if (zs.value !== val && [...zs.options].some(o => o.value === val)) zs.value = val;
+  }
+}
+
+async function patchPrefs(p) {
+  try {
+    W.prefs = await api('/api/prefs', p);
+    applyPrefs();
+    renderAllViews();
+  } catch (e) {}
+}
+
+function desktopAppMatch(name) {
+  return (D_ITEMS.apps || []).find(a => a.name.toLowerCase() === String(name || '').toLowerCase()) || null;
+}
+
+/* ============ 左侧双轨空间栏渲染 ============ */
+function renderRail() {
+  const spaces = W.spaces && W.spaces.length ? W.spaces : [
+    {id: 'home', name: 'Home', rail_label: 'Home', subtitle: '全局总览', tone: 'indigo'},
+    {id: 'infra', name: 'Infra', rail_label: 'Infra', subtitle: '研发与 AI 基建', tone: 'indigo'},
+    {id: 'studio', name: 'Studio', rail_label: 'Studio', subtitle: '作品集 · 论文 · 技术项目', tone: 'emerald'},
+    {id: 'arcade', name: 'Arcade', rail_label: 'Arcade', subtitle: 'Steam 游戏 · 娱乐', tone: 'amber'},
+    {id: 'system', name: 'System', rail_label: 'Sys', subtitle: '本机软件与文件箱', tone: 'slate'},
+  ];
+  $('#rail-items').innerHTML = spaces.map(sp => {
+    const act = activeSpace === sp.id;
+    return `<button type="button" class="rail-btn${act ? ' active' : ''}" data-space-jump="${esc(sp.id)}" data-tone="${esc(sp.tone || 'indigo')}" title="${esc(sp.name + ' · ' + sp.subtitle)}">` +
+      `${iconSvg(SPACE_ICON_MAP[sp.id] || 'grid')}` +
+      `<span class="rail-lbl">${esc(sp.rail_label || sp.name)}</span>` +
+      `</button>`;
+  }).join('');
+}
+
+function renderEntryNavBtn(e) {
+  const tone = TONE_MAP[e.space] || 'tone-indigo';
+  const isAct = e.id === leftId || (splitMode && e.id === rightId);
+  const isBusy = e.service && startingServices.has(e.service);
+  const dotCls = isBusy ? 'busy' : (e.up ? 'ok' : '');
+  const delBtn = e.custom ? `<span class="nav-mini danger" data-del="${esc(e.id)}" title="删除自定义入口">×</span>` : '';
+  const splitMini = e.external ? '' : `<span class="nav-mini" data-split-open="${esc(e.id)}" title="在右分屏打开">${iconSvg('split')}</span>`;
+  return `<button class="nav-item${isAct ? ' active' : ''}" data-open="${esc(e.id)}" title="${esc(e.name + ' · ' + e.subtitle)}">` +
+    `<span class="nav-badge ${tone}">${iconSvg(e.icon)}</span><span class="sb-text">${esc(e.name)}</span>` +
+    `<span class="sb-dot-wrap"><span class="dot ${dotCls}"></span></span>` +
+    `<span class="sb-actions">${splitMini}${delBtn}</span>` +
+    `</button>`;
+}
+
+function renderSidebar() {
+  renderRail();
+  const meta = spaceMeta(activeSpace);
+  $('#sub-title').textContent = meta.name;
+  $('#sub-sub').textContent = meta.subtitle || '';
+  const hallBtn = $('#btn-sub-hall');
+  hallBtn.hidden = activeSpace === 'home';
+  hallBtn.dataset.open = `space:${activeSpace}`;
+
+  let html = '';
+  if (activeSpace === 'home') {
+    const spaceItems = [
+      {id: 'infra', icon: 'cpu', tone: 'tone-indigo', label: 'Infra · 研发基建', count: W.entries.filter(e => e.space === 'infra').length},
+      {id: 'studio', icon: 'graduation', tone: 'tone-emerald', label: 'Studio · 技术与作品', count: W.entries.filter(e => e.space === 'studio').length},
+      {id: 'arcade', icon: 'gamepad', tone: 'tone-amber', label: 'Arcade · 娱乐游戏', count: (ARCADE_STATE.games || []).length + W.entries.filter(e => e.space === 'arcade').length},
+      {id: 'system', icon: 'monitor', tone: 'tone-slate', label: 'System · 本机软件', count: (D_ITEMS.apps || []).length},
+    ];
+    html += `<button class="nav-item${leftId === 'home' ? ' active' : ''}" data-open="home"><span class="nav-badge tone-indigo">${iconSvg('grid')}</span><span class="sb-text">Home 总览仪表盘</span></button>`;
+    html += `<div class="sb-group-title"><span>Spaces</span><span>4</span></div>`;
+    html += spaceItems.map(s =>
+      `<button class="nav-item" data-space-jump="${esc(s.id)}"><span class="nav-badge ${s.tone}">${iconSvg(s.icon)}</span><span class="sb-text">${esc(s.label)}</span><span class="nav-count">${s.count}</span></button>`
+    ).join('');
+
+    html += `<div class="sb-group-title"><span>常用本机直达</span></div>`;
+    html += (W.local_apps || []).filter(a => a.installed).map(a =>
+      `<button class="nav-item" data-launch-app="${esc(a.id)}"><span class="nav-badge tone-slate">${iconSvg(a.icon)}</span><span class="sb-text">${esc(a.name)}</span></button>`
+    ).join('');
+  } else if (activeSpace === 'infra') {
+    const infraEntries = W.entries.filter(e => e.space === 'infra');
+    html += `<button class="nav-item${leftId === 'space:infra' ? ' active' : ''}" data-open="space:infra"><span class="nav-badge tone-indigo">${iconSvg('cpu')}</span><span class="sb-text">Infra 空间主页</span></button>`;
+    html += `<div class="sb-group-title"><span>AI & Dev Services</span><span>${infraEntries.length}</span></div>`;
+    html += infraEntries.map(renderEntryNavBtn).join('');
+    const devApps = (D_ITEMS.apps || []).filter(a => ['Antigravity', 'Cursor', 'Visual Studio Code', 'Git Bash', '微信开发者工具', 'Clash Verge'].includes(a.name));
+    if (devApps.length) {
+      html += `<div class="sb-group-title"><span>Dev Tools</span><span>${devApps.length}</span></div>`;
+      html += devApps.map(a =>
+        `<button class="nav-item" data-open-path="${esc(a.path)}"><img class="nav-mini-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" alt="" onerror="this.style.display='none'"><span class="sb-text">${esc(a.name)}</span></button>`
+      ).join('');
+    }
+  } else if (activeSpace === 'studio') {
+    const studioEntries = W.entries.filter(e => e.space === 'studio');
+    const order = ['Portfolio & Resume', 'Papers & Research', 'Tech Projects'];
+    const bySub = new Map();
+    for (const e of studioEntries) {
+      const k = e.sub_group || 'Tech Projects';
+      if (!bySub.has(k)) bySub.set(k, []);
+      bySub.get(k).push(e);
+    }
+    html += `<button class="nav-item${leftId === 'space:studio' ? ' active' : ''}" data-open="space:studio"><span class="nav-badge tone-emerald">${iconSvg('graduation')}</span><span class="sb-text">Studio 空间主页</span></button>`;
+    for (const k of [...order, ...[...bySub.keys()].filter(x => !order.includes(x))]) {
+      const arr = bySub.get(k);
+      if (!arr || !arr.length) continue;
+      html += `<div class="sb-group-title"><span>${esc(k)}</span><span>${arr.length}</span></div>`;
+      html += arr.map(renderEntryNavBtn).join('');
+    }
+    html += `<div style="padding:10px 4px 2px;"><button type="button" class="sb-foot-btn" style="width:100%;" data-add-tech="1">${iconSvg('plus')}<span>添加技术项目</span></button></div>`;
+  } else if (activeSpace === 'arcade') {
+    const arcEntries = W.entries.filter(e => e.space === 'arcade');
+    const steamGames = ARCADE_STATE.games || [];
+    html += `<button class="nav-item${leftId === 'space:arcade' ? ' active' : ''}" data-open="space:arcade"><span class="nav-badge tone-amber">${iconSvg('gamepad')}</span><span class="sb-text">Arcade 游戏大厅</span></button>`;
+    if (steamGames.length) {
+      html += `<div class="sb-group-title"><span>Steam Library</span><span>${steamGames.length}</span></div>`;
+      html += steamGames.map(g =>
+        `<button class="nav-item" data-launch-steam="${esc(g.appid)}"><span class="nav-badge tone-amber">${iconSvg('gamepad')}</span><span class="sb-text">${esc(g.name)}</span></button>`
+      ).join('');
+    }
+    html += `<div class="sb-group-title"><span>Projects & Media</span><span>${arcEntries.length}</span></div>`;
+    html += arcEntries.map(renderEntryNavBtn).join('');
+  } else if (activeSpace === 'system') {
+    html += `<button class="nav-item${leftId === 'space:system' && sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps"><span class="nav-badge tone-slate">${iconSvg('rocket')}</span><span class="sb-text">全部桌面软件</span><span class="nav-count">${(D_ITEMS.apps || []).length}</span></button>`;
+    html += `<button class="nav-item${leftId === 'space:system' && sysSubMode === 'files' ? ' active' : ''}" data-sys-tab="files"><span class="nav-badge tone-amber">${iconSvg('folder')}</span><span class="sb-text">桌面文件箱</span><span class="nav-count">${(D_ITEMS.files || []).length}</span></button>`;
+    const hwApps = (D_ITEMS.apps || []).filter(a => a.category === '硬件与工具').slice(0, 8);
+    if (hwApps.length) {
+      html += `<div class="sb-group-title"><span>Hardware & Tools</span><span>${hwApps.length}</span></div>`;
+      html += hwApps.map(a =>
+        `<button class="nav-item" data-open-path="${esc(a.path)}"><img class="nav-mini-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" alt="" onerror="this.style.display='none'"><span class="sb-text">${esc(a.name)}</span></button>`
+      ).join('');
+    }
+  }
+  $('#sb-nav').innerHTML = html;
+}
+
+/* ============ 顶部精简标签栏 & 服务胶囊浮层 ============ */
+function renderTabs() {
+  const upCnt = W.services.filter(s => s.up).length;
+  const totalCnt = W.services.length;
+  $('#svc-summary-text').textContent = `服务 ${upCnt}/${totalCnt}`;
+  const dot = $('#svc-summary-dot');
+  dot.className = `dot ${upCnt === totalCnt && totalCnt ? 'ok' : (upCnt ? 'busy' : '')}`;
+
+  $('#tabs').innerHTML = openTabs.map(id => {
+    const e = isBuiltinView(id) ? BUILTIN_VIEW_META[id] : findEntry(id);
+    if (!e) return '';
+    const isLeft = id === leftId;
+    const isRight = splitMode && id === rightId;
+    const cls = isRight ? ' active-r' : (isLeft ? ' active' : '');
+    const close = id === 'home' ? '' : `<span class="tab-close" data-close-tab="${esc(id)}" title="关闭标签">×</span>`;
+    return `<button class="tab${cls}" data-tab="${esc(id)}">${iconSvg(e.icon)}<span>${esc(e.name)}</span>${close}</button>`;
+  }).join('');
+  $('#btn-split').classList.toggle('active', splitMode);
+  $('#btn-swap-panes').hidden = !splitMode;
+}
+
+function renderServicePopover() {
+  const pop = $('#svc-popover');
+  if (!pop || pop.hidden) return;
+  pop.innerHTML =
+    `<div class="pop-sec-title">一键工作流 & 省内存调度</div>` +
+    `<div class="pop-mode-grid">` +
+      (W.workflows || []).map(wf => `<button type="button" class="pop-mode-btn" data-wf="${esc(wf.id)}">⚡ ${esc(wf.name)}<span>${esc(wf.desc)}</span></button>`).join('') +
+      `<button type="button" class="pop-mode-btn" data-scene-auto="play">🎮 娱乐休眠省内存<span>休眠后台研发服务释放内存，切入 Arcade</span></button>` +
+    `</div>` +
+    `<div class="pop-sec-title" style="margin-top:2px;">本地服务状态（点击查看/启动）</div>` +
+    `<div class="pop-svc-list">` +
+      W.services.map(s =>
+        `<button type="button" class="pop-svc-chip" data-svc="${esc(s.id)}" data-act="${s.up ? 'stop' : 'start'}" title="${s.up ? '点击停止' : '点击启动'} ${esc(s.name)}">` +
+          `<span style="display:inline-flex;align-items:center;gap:5px;overflow:hidden;"><span class="dot ${s.up ? 'ok' : ''}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(s.name.split(' ')[0])}</span></span>` +
+          `<span class="mono">:${s.port}</span>` +
+        `</button>`
+      ).join('') +
+    `</div>`;
+}
+
+/* ============ Home 总览仪表盘（含自定义醒目快启） ============ */
+function resolveQuickItem(q) {
+  if (!q || !q.id) return null;
+  if (q.type === 'entry') {
+    const e = findEntry(q.id);
+    if (!e) return null;
+    const da = e.id === 'ent-music' ? desktopAppMatch('网易云音乐') : null;
+    return {
+      kind: 'entry', id: e.id, name: e.name, sub: e.subtitle,
+      up: e.up, badgeType: 'svg', icon: e.icon, tone: TONE_MAP[e.space] || 'tone-indigo',
+      fallbackAppPath: da ? da.path : '',
+    };
+  }
+  if (q.type === 'app') {
+    const la = (W.local_apps || []).find(a => a.id === q.id);
+    if (!la) return null;
+    const desktopNameMap = {steam: 'Steam', wechat: '微信', antigravity: 'Antigravity', cloudmusic: '网易云音乐'};
+    const da = desktopAppMatch(desktopNameMap[la.id] || la.name);
+    return {
+      kind: 'app', id: la.id, name: la.name, sub: la.desc,
+      up: la.running || la.installed, badgeType: da ? 'desktop_img' : 'svg',
+      imgSrc: da ? `/api/desktop/icon?path=${encodeURIComponent(da.path)}` : '',
+      icon: la.icon, tone: 'tone-slate',
+    };
+  }
+  if (q.type === 'steam') {
+    const g = (ARCADE_STATE.games || []).find(x => String(x.appid) === String(q.id));
+    if (!g) {
+      return {
+        kind: 'steam', id: String(q.id), name: `Steam App ${q.id}`, sub: 'Steam 游戏直达',
+        up: true, badgeType: 'steam_img', imgSrc: `/api/arcade/steam-cover?appid=${encodeURIComponent(q.id)}`, icon: 'gamepad',
+      };
+    }
+    return {
+      kind: 'steam', id: String(g.appid), name: g.name,
+      sub: `Steam · ${formatSize(g.size_bytes)}`,
+      up: true, badgeType: g.has_cover ? 'steam_img' : 'svg',
+      imgSrc: g.has_cover ? `/api/arcade/steam-cover?appid=${encodeURIComponent(g.appid)}` : '',
+      icon: 'gamepad', tone: 'tone-amber',
+    };
+  }
+  return null;
+}
+
+function renderQuickTilesHtml() {
+  const list = (W.prefs?.pinned_quick || []).map(resolveQuickItem).filter(Boolean);
+  if (!list.length) {
+    return `<div style="padding:18px;border:1px dashed var(--line-strong);border-radius:var(--r-lg);color:var(--ink-3);text-align:center;">暂无首页快启项，点右上角「✎ 自定义」挑选你常用的项目或游戏</div>`;
+  }
+  return `<div class="quick-grid">${list.map(it => {
+    let thumb = `<span class="quick-ic ${it.tone || ''}">${iconSvg(it.icon)}</span>`;
+    if (it.badgeType === 'desktop_img' && it.imgSrc) {
+      thumb = `<span class="quick-ic"><img class="icon-fit" src="${esc(it.imgSrc)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${iconSvg(it.icon)}</span></span>`;
+    } else if (it.badgeType === 'steam_img' && it.imgSrc) {
+      thumb = `<span class="quick-ic"><img src="${esc(it.imgSrc)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>${iconSvg('gamepad')}</span></span>`;
+    }
+    const actionAttr = it.kind === 'entry'
+      ? `data-open="${esc(it.id)}"`
+      : (it.kind === 'app' ? `data-launch-app="${esc(it.id)}"` : `data-launch-steam="${esc(it.id)}"`);
+    return `<button type="button" class="quick-tile" ${actionAttr} title="${esc(it.name + ' · ' + it.sub)}">` +
+      thumb +
+      `<div class="quick-info"><div class="quick-name"><span class="dot ${it.up ? 'ok' : ''}"></span><span>${esc(it.name)}</span></div><div class="quick-sub">${esc(it.sub)}</div></div>` +
+    `</button>`;
+  }).join('')}</div>`;
+}
+
+function renderServiceCardHtml(s) {
+  const entryBySvc = new Map();
+  for (const e of W.entries) { if (e.service && !entryBySvc.has(e.service)) entryBySvc.set(e.service, e.id); }
+  const busy = startingServices.has(s.id);
+  const linkedEntry = entryBySvc.get(s.id);
+  const openBtn = s.up && linkedEntry ? `<button class="btn btn-sm btn-ghost" data-open="${esc(linkedEntry)}">打开</button>` : '';
+  const actBtn = s.available
+    ? `<button class="btn btn-sm ${s.up ? 'btn-ghost btn-danger' : 'btn-primary'}" data-svc="${esc(s.id)}" data-act="${s.up ? 'stop' : 'start'}" ${busy ? 'disabled' : ''}>${busy ? '处理中…' : (s.up ? '停止' : '启动')}</button>`
+    : `<span class="mono" style="font-size:11px;color:var(--ink-3)">未找到</span>`;
+  return `<div class="svc-card${s.up ? ' is-up' : ''}">` +
+    `<div class="svc-top"><div class="svc-name"><span class="dot ${busy ? 'busy' : (s.up ? 'ok' : '')}"></span>${esc(s.name)}</div><span class="svc-port">:${s.port}</span></div>` +
+    `<div class="svc-desc">${esc(s.desc)}</div>` +
+    `<div class="svc-foot"><span style="font-size:11px;color:${s.up ? 'var(--green)' : 'var(--ink-3)'};font-weight:650;">${s.up ? '运行中' : '按需启动'}</span><div class="svc-btns">${openBtn}${actBtn}</div></div>` +
+    `</div>`;
+}
+
+function renderDashboard() {
+  const upSvcs = W.services.filter(s => s.up).length;
+  const infraH = W.entries.filter(e => e.space === 'infra').slice(0, 4).map(e =>
+    `<button type="button" class="space-chip" data-open="${esc(e.id)}">${iconSvg(e.icon)}<span>${esc(e.name)}</span></button>`
+  ).join('');
+  const studioH = W.entries.filter(e => e.space === 'studio').slice(0, 4).map(e =>
+    `<button type="button" class="space-chip" data-open="${esc(e.id)}">${iconSvg(e.icon)}<span>${esc(e.name)}</span></button>`
+  ).join('');
+  const steamTop = (ARCADE_STATE.games || []).slice(0, 2).map(g =>
+    `<button type="button" class="space-chip" data-launch-steam="${esc(g.appid)}">${iconSvg('gamepad')}<span>${esc(g.name)}</span></button>`
+  ).join('');
+  const arcEntries = W.entries.filter(e => e.space === 'arcade').slice(0, steamTop ? 2 : 4).map(e =>
+    `<button type="button" class="space-chip" data-open="${esc(e.id)}">${iconSvg(e.icon)}<span>${esc(e.name)}</span></button>`
+  ).join('');
+  const sysChips =
+    `<button type="button" class="space-chip" data-sys-jump="apps">${iconSvg('rocket')}<span>全部桌面软件 (${(D_ITEMS.apps || []).length || '…'})</span></button>` +
+    `<button type="button" class="space-chip" data-sys-jump="files">${iconSvg('folder')}<span>桌面文件箱 (${(D_ITEMS.files || []).length || '…'})</span></button>` +
+    (W.local_apps || []).filter(a => a.installed && (a.id === 'seelen_ui' || a.id === 'antigravity')).map(a =>
+      `<button type="button" class="space-chip" data-launch-app="${esc(a.id)}">${iconSvg(a.icon)}<span>${esc(a.name)}</span></button>`
+    ).join('');
+
+  $('#dashboard').innerHTML = `<div class="dash-in">` +
+    `<div class="dash-hero">` +
+      `<div class="hero-left">` +
+        `<div class="hero-greeting"><span>${esc(greetingText())}</span><span class="hero-time" id="hero-clock">${esc(nowClock())}</span></div>` +
+        `<div class="hero-sub">WorkHub Personal OS · 左轨切换 Infra / Studio / Arcade / System，支持自定义常驻快启与左右分屏</div>` +
+        `<button type="button" class="hero-search" id="hero-cmd-btn">${iconSvg('search')}<span>全局搜索项目、Steam 游戏、桌面软件或文档…</span><span class="sb-kbd">Ctrl K</span></button>` +
+      `</div>` +
+      `<div class="hero-right">` +
+        `<div class="hero-actions">` +
+          (W.workflows || []).map(wf => `<button type="button" class="btn btn-sm btn-ghost" data-wf="${esc(wf.id)}">${iconSvg('play')}${esc(wf.name)}</button>`).join('') +
+        `</div>` +
+        `<label class="switch" title="隐藏满屏桌面图标，搭配 Seelen UI 获得极简纯净桌搭">` +
+          `<input type="checkbox" id="desktop-clean-toggle" ${W.desktop_icons_hidden ? 'checked' : ''}>` +
+          `<span class="track"></span><span>桌面极简纯净模式</span>` +
+        `</label>` +
+        `<label class="switch" title="登录 Windows 时自动静默启动到系统托盘">` +
+          `<input type="checkbox" id="autostart-toggle" ${W.autostart ? 'checked' : ''}>` +
+          `<span class="track"></span><span>开机自动后台启动</span>` +
+        `</label>` +
+      `</div>` +
+    `</div>` +
+
+    `<div id="telemetry-wrap">` +
+      `<div class="sec-head"><div class="sec-title-wrap"><h3>Telemetry · 实时状态驾驶舱</h3><span>硬件负载、代理节点、TaskMirror 任务与桌面时间</span></div></div>` +
+      `<div class="tel-grid" id="telemetry-grid">${renderTelemetryCardsHtml()}</div>` +
+    `</div>` +
+
+    `<div>` +
+      `<div class="sec-head"><div class="sec-title-wrap"><h3>Quick Launch · 首页常驻快启</h3><span>高频入口、本机软件与 Steam 游戏自由置顶</span></div>` +
+      `<button type="button" class="btn btn-sm btn-ghost" id="btn-edit-quick">✎ 自定义</button></div>` +
+      renderQuickTilesHtml() +
+    `</div>` +
+
+    `<div>` +
+      `<div class="sec-head"><div class="sec-title-wrap"><h3>Spaces · 四大空间</h3><span>按真实场景收编个人工作流与整机能力</span></div></div>` +
+      `<div class="space-grid">` +
+        `<div class="space-card" data-tone="indigo"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('cpu')}Infra</div><div class="space-card-sub">研发与 AI 基建 · RAG / 看板 / 代理 / IDE</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:infra">进入 →</button></div><div class="space-chips">${infraH}</div></div>` +
+        `<div class="space-card" data-tone="emerald"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('graduation')}Studio</div><div class="space-card-sub">个人作品 · 论文前沿 · 技术项目持续扩展库</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:studio">进入 →</button></div><div class="space-chips">${studioH || '<span style="font-size:11.5px;color:var(--ink-3);">暂无条目，可点击右上角进入添加</span>'}</div></div>` +
+        `<div class="space-card" data-tone="amber"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('gamepad')}Arcade</div><div class="space-card-sub">Steam 本地游戏库 · 自研 Mod 展台 · 影音</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:arcade">进入 →</button></div><div class="space-chips">${steamTop}${arcEntries}</div></div>` +
+        `<div class="space-card" data-tone="slate"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('monitor')}System</div><div class="space-card-sub">57 款桌面软件 · 分类文件箱 · 外设控制</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:system">进入 →</button></div><div class="space-chips">${sysChips}</div></div>` +
+      `</div>` +
+    `</div>` +
+
+    `<div>` +
+      `<div class="drawer-bar" id="btn-toggle-svc-matrix">` +
+        `<div style="display:flex;align-items:center;gap:10px;font-weight:720;">` +
+          `<span class="dot ${upSvcs === W.services.length ? 'ok' : 'busy'}"></span>` +
+          `<span>本地服务健康矩阵（${upSvcs} / ${W.services.length} 在线）</span>` +
+        `</div>` +
+        `<div class="drawer-ports">` +
+          W.services.map(s => `<span class="port-tag"><span class="dot ${s.up ? 'ok' : ''}"></span>:${s.port}</span>`).join('') +
+          `<button type="button" class="btn btn-sm btn-ghost">${svcMatrixExpanded ? '收起 ▲' : '展开详情 ▾'}</button>` +
+        `</div>` +
+      `</div>` +
+      (svcMatrixExpanded ? `<div class="svc-grid">${W.services.map(renderServiceCardHtml).join('')}</div>` : '') +
+    `</div>` +
+  `</div>`;
+}
+
+/* ============ Infra / Studio / Arcade / System 空间大厅 ============ */
+function renderEntryCardHtml(e) {
+  const tone = TONE_MAP[e.space] || 'tone-indigo';
+  return `<div class="entry-card" data-open="${esc(e.id)}">` +
+    `<span class="entry-ic ${tone}">${iconSvg(e.icon)}</span>` +
+    `<div class="entry-info"><div class="entry-name">${esc(e.name)} <span class="dot ${e.up ? 'ok' : ''}"></span></div>` +
+    `<div class="entry-sub">${esc(e.subtitle)}</div></div>` +
+    (e.external
+      ? `<button class="icon-btn" title="外部浏览器打开">${iconSvg('ext')}</button>`
+      : `<button class="icon-btn" data-split-open="${esc(e.id)}" title="在右分屏打开">${iconSvg('split')}</button>`) +
+    `</div>`;
+}
+
+function renderInfraHall() {
+  const box = $('#view-space-infra');
+  if (!box) return;
+  const infraSvcs = W.services.filter(s => ['sag_glm', 'sag_web', 'proxy_panel', 'taskmirror', 'usage_monitor'].includes(s.id));
+  const infraEntries = W.entries.filter(e => e.space === 'infra');
+  const devApps = (D_ITEMS.apps || []).filter(a => a.category === '工作与开发');
+  box.innerHTML = `<div class="dash-in">` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('cpu')}Infra · 研发与 AI 基建</div><div class="hall-sub">知识库检索、任务看板、代理内核控制与本地研发 IDE 工具链</div></div>` +
+    `<div class="hall-acts"><button type="button" class="btn btn-primary" data-wf="dev">${iconSvg('play')}AI 开发基建分屏</button><button type="button" class="btn btn-ghost" data-open="home">回 Home</button></div></div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>AI & Dev 前端入口</h3><span>左键打开 · 右侧图标分屏</span></div></div><div class="entry-grid">${infraEntries.map(renderEntryCardHtml).join('')}</div></div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>基础设施服务管理</h3><span>支持单节点启动 / 停止</span></div></div><div class="svc-grid">${infraSvcs.map(renderServiceCardHtml).join('')}</div></div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>本地开发软件与效率工具（${devApps.length}）</h3><span>来自桌面软件实时图标索引</span></div></div>` +
+    `<div class="desk-grid">${devApps.map(a =>
+      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.folder)}</div></div></button>`
+    ).join('')}</div></div>` +
+  `</div>`;
+}
+
+function renderStudioHall() {
+  const box = $('#view-space-studio');
+  if (!box) return;
+  const studioEntries = W.entries.filter(e => e.space === 'studio');
+  const order = ['Portfolio & Resume', 'Papers & Research', 'Tech Projects'];
+  const allGroups = [...new Set([...order, ...studioEntries.map(e => e.sub_group || 'Tech Projects')])].filter(g => studioEntries.some(e => (e.sub_group || 'Tech Projects') === g));
+  const groupsToShow = studioSubFilter === 'all' ? allGroups : allGroups.filter(g => g === studioSubFilter);
+
+  const subLabels = {
+    'Portfolio & Resume': '个人作品集与文档',
+    'Papers & Research': '论文阅读与行业调研',
+    'Tech Projects': '个人技术项目（支持持续扩展挂载）',
+  };
+
+  box.innerHTML = `<div class="dash-in">` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('graduation')}Studio · 作品集、论文与技术项目库</div><div class="hall-sub">集中管理个人技术项目、作品展示与研究前端，支持随时扩展新入口</div></div>` +
+    `<div class="hall-acts"><button type="button" class="btn btn-primary" data-add-tech="1">${iconSvg('plus')}添加技术项目</button>${(W.workflows || []).slice(0, 1).map(wf => `<button type="button" class="btn btn-ghost" data-wf="${esc(wf.id)}">${iconSvg('sparkles')}${esc(wf.name)}</button>`).join('')}</div></div>` +
+    `<div class="desk-cats">` +
+      `<button type="button" class="desk-cat${studioSubFilter === 'all' ? ' active' : ''}" data-studio-filter="all">全部 (${studioEntries.length})</button>` +
+      allGroups.map(g => `<button type="button" class="desk-cat${studioSubFilter === g ? ' active' : ''}" data-studio-filter="${esc(g)}">${esc(g)} (${studioEntries.filter(e => (e.sub_group || 'Tech Projects') === g).length})</button>`).join('') +
+    `</div>` +
+    groupsToShow.map(g => {
+      const items = studioEntries.filter(e => (e.sub_group || 'Tech Projects') === g);
+      return `<div><div class="sec-head"><div class="sec-title-wrap"><h3>${esc(g)}</h3><span>${esc(subLabels[g] || '自定义板块')}</span></div></div><div class="entry-grid">${items.map(renderEntryCardHtml).join('')}</div></div>`;
+    }).join('') +
+  `</div>`;
+}
+
+function renderArcadeHall() {
+  const box = $('#view-space-arcade');
+  if (!box) return;
+  const games = ARCADE_STATE.games || [];
+  const scanTimeTxt = ARCADE_STATE.scanned_at
+    ? new Date(ARCADE_STATE.scanned_at * 1000).toLocaleTimeString('zh-CN', {hour12: false}) + (ARCADE_STATE.cached ? '（缓存 · 低占用）' : '（刚刚扫描）')
+    : '尚未扫描';
+  const arcEntries = W.entries.filter(e => e.space === 'arcade');
+  const gameApps = (D_ITEMS.apps || []).filter(a => a.category === '游戏与娱乐');
+  const mediaApps = (D_ITEMS.apps || []).filter(a => ['QQ音乐', '网易云音乐', '腾讯视频', 'PotPlayer'].includes(a.name));
+
+  box.innerHTML = `<div class="dash-in">` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('gamepad')}Arcade · Steam 游戏库与娱乐空间</div><div class="hall-sub">低频按需扫描本机 Steam 游戏（10 分钟缓存），并聚合自研娱乐项目与影音 · 上次扫描：${esc(scanTimeTxt)}</div></div>` +
+    `<div class="hall-acts"><button type="button" class="btn btn-primary" id="btn-rescan-steam">${iconSvg('refresh')}重新扫描 Steam</button><button type="button" class="btn btn-ghost" data-scene-auto="play">${iconSvg('zap')}休眠后台研发省内存</button></div></div>` +
+
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>Steam 本地游戏库（${games.length}）</h3><span>读取本地 librarycache 高清封面 · 点击一键启动</span></div></div>` +
+    `<div class="steam-grid">${games.map(g =>
+      `<div class="steam-card">` +
+        `<div class="steam-cover">${g.has_cover ? `<img src="/api/arcade/steam-cover?appid=${encodeURIComponent(g.appid)}" loading="lazy" alt="${esc(g.name)}" onerror="this.remove()">` : ''}` +
+          `<div class="steam-overlay"><span class="steam-pill">App ${esc(g.appid)}</span><span class="steam-pill">${formatSize(g.size_bytes)}</span></div>` +
+        `</div>` +
+        `<div class="steam-body"><div style="min-width:0;flex:1;"><div class="steam-name">${esc(g.name)}</div><div class="steam-meta">Steam 已安装游戏</div></div>` +
+        `<button type="button" class="btn btn-sm btn-primary" data-launch-steam="${esc(g.appid)}">▶ 启动</button></div>` +
+      `</div>`
+    ).join('') || '<div style="padding:22px;color:var(--ink-3);">未检测到 Steam 已安装游戏，可点击右上角「重新扫描 Steam」</div>'}</div></div>` +
+
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>自研娱乐项目 & 休闲影音</h3><span>本地自研前端与常用放松工具</span></div></div><div class="entry-grid">${arcEntries.map(renderEntryCardHtml).join('')}</div></div>` +
+
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>桌面游戏、竞技平台与加速器（${gameApps.length + mediaApps.length}）</h3><span>带真实图标一键唤起</span></div></div>` +
+    `<div class="desk-grid">${[...gameApps, ...mediaApps].map(a =>
+      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.category)} · ${esc(a.folder)}</div></div></button>`
+    ).join('')}</div></div>` +
+  `</div>`;
+}
+
+function renderSystemHall() {
+  const box = $('#view-space-system');
+  if (!box) return;
+  const cats = ['全部', '工作与开发', '沟通与影音', '游戏与娱乐', '硬件与工具'];
+  const qApp = dAppQuery.trim().toLowerCase();
+  const apps = (D_ITEMS.apps || []).filter(a => {
+    if (dAppCat !== '全部' && a.category !== dAppCat) return false;
+    if (qApp && !(a.name + ' ' + a.category + ' ' + a.folder).toLowerCase().includes(qApp)) return false;
+    return true;
+  });
+  const qFile = dFileQuery.trim().toLowerCase();
+  const files = (D_ITEMS.files || []).filter(f => !qFile || (f.name + ' ' + f.folder + ' ' + f.ext).toLowerCase().includes(qFile));
+
+  const appsSection =
+    `<div class="desk-toolbar">` +
+      `<input id="dapp-search" class="desk-search" type="text" value="${esc(dAppQuery)}" placeholder="搜索电脑软件名称（如 Cursor / Steam / 微信 / 影之刃零 / QQ音乐）…">` +
+      `<div class="desk-cats">${cats.map(c => `<button type="button" class="desk-cat${dAppCat === c ? ' active' : ''}" data-dapp-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` +
+      `<button type="button" class="btn btn-sm btn-ghost" id="btn-refresh-dapps">刷新</button>` +
+    `</div>` +
+    `<div class="desk-grid">${apps.map(a =>
+      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}" title="${esc(a.path)}">` +
+        `<img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` +
+        `<span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span>` +
+        `<div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.category)} · ${esc(a.folder)}</div></div>` +
+      `</button>`
+    ).join('') || '<div style="padding:24px;color:var(--ink-3)">没有匹配的软件</div>'}</div>`;
+
+  const filesSection =
+    `<div class="desk-toolbar">` +
+      `<input id="dfile-search" class="desk-search" type="text" value="${esc(dFileQuery)}" placeholder="搜索原桌面文件（如 PDF / 文档 / 图片 / 压缩包）…">` +
+      `<button type="button" class="btn btn-sm btn-ghost" id="btn-refresh-dfiles">刷新</button>` +
+    `</div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>分类文件夹（${(D_ITEMS.folders || []).length}）</h3><span>点击直接打开系统文件夹</span></div></div>` +
+    `<div class="desk-grid">${(D_ITEMS.folders || []).map(fd =>
+      `<button type="button" class="dapp-card" data-open-path="${esc(fd.path)}"><span class="dapp-ic" style="background:var(--amber-bg);color:var(--amber-fg)">${iconSvg('folder')}</span><div class="dapp-info"><div class="dapp-name">${esc(fd.name)}</div><div class="dapp-sub">内含 ${fd.count} 项 · 点击打开</div></div></button>`
+    ).join('')}</div></div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>桌面文档与文件（${files.length} 个）</h3><span>左键用默认程序打开</span></div></div>` +
+    `<div class="file-list">${files.map(f =>
+      `<div class="file-row">` +
+        `<img class="dapp-img dapp-img-sm" src="/api/desktop/icon?path=${encodeURIComponent(f.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` +
+        `<span class="dapp-ic" style="width:30px;height:30px;font-size:12px;" hidden>${esc((f.ext || 'FILE').replace('.','').toUpperCase().slice(0,4))}</span>` +
+        `<div class="file-main" data-open-path="${esc(f.path)}"><div class="file-name">${esc(f.name)}</div><div class="file-meta">${esc(f.folder)} · ${formatSize(f.size)} · ${new Date(f.mtime * 1000).toLocaleString('zh-CN',{hour12:false})}</div></div>` +
+        `<button type="button" class="btn btn-sm btn-ghost" data-open-path="${esc(f.path)}">打开</button>` +
+        `<button type="button" class="btn btn-sm btn-ghost" data-reveal-path="${esc(f.path)}">定位</button>` +
+      `</div>`
+    ).join('') || '<div style="padding:20px;color:var(--ink-3)">暂无匹配文件</div>'}</div></div>`;
+
+  box.innerHTML = `<div class="dash-in">` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('monitor')}System · 本机软件与桌面文件箱</div><div class="hall-sub">统一收纳 Windows 桌面 57 款软件与整理后的 4 大分类文件夹</div></div>` +
+    `<div class="desk-cats">` +
+      `<button type="button" class="desk-cat${sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps">🚀 全部桌面软件 (${(D_ITEMS.apps || []).length})</button>` +
+      `<button type="button" class="desk-cat${sysSubMode === 'files' ? ' active' : ''}" data-sys-tab="files">📁 桌面文件箱 (${(D_ITEMS.files || []).length})</button>` +
+    `</div></div>` +
+    (sysSubMode === 'apps' ? appsSection : filesSection) +
+  `</div>`;
+}
+
+function renderAllViews() {
+  renderSidebar();
+  renderTabs();
+  renderServicePopover();
+  renderDashboard();
+  renderInfraHall();
+  renderStudioHall();
+  renderArcadeHall();
+  renderSystemHall();
+}
+
+/* ============ 数据加载：桌面软件 + Steam 低频扫描 ============ */
+async function loadDesktopItems(showMsg = false) {
+  try {
+    D_ITEMS = await api('/api/desktop/items');
+    renderSidebar();
+    renderDashboard();
+    renderInfraHall();
+    renderArcadeHall();
+    renderSystemHall();
+    if (showMsg) toast(`已刷新桌面索引：${D_ITEMS.apps.length} 个软件 / ${D_ITEMS.files.length} 个文件`);
+  } catch (e) {}
+}
+
+async function loadArcadeGames(force = false) {
+  try {
+    ARCADE_STATE = await api('/api/arcade/games' + (force ? '?refresh=1' : ''));
+    renderSidebar();
+    renderDashboard();
+    renderArcadeHall();
+    if (force) toast(`Steam 扫描完成：共 ${ARCADE_STATE.games.length} 款已安装游戏`);
+  } catch (e) {
+    if (force) toast('Steam 扫描失败：' + e.message, true);
+  }
+}
+
+async function openDesktopItem(path, reveal = false) {
+  try {
+    const r = await api('/api/desktop/open', {path, reveal});
+    toast(r.msg || '已打开');
+  } catch (err) { toast(err.message, true); }
+}
+
+async function launchSteamGame(appid) {
+  try {
+    const r = await api('/api/arcade/launch', {appid: String(appid)});
+    toast(r.msg || '正在启动 Steam 游戏');
+  } catch (err) { toast(err.message, true); }
+}
+
+async function launchApp(appId) {
+  try {
+    const r = await api('/api/app/launch', {id: appId});
+    if (r.workspace) W = r.workspace;
+    renderAllViews();
+    toast(r.msg || '已启动');
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ============ 核心：iframe 保活 + 分屏 + 视图路由 ============ */
+function syncPanesLayout() {
+  $('#pane-right').hidden = !splitMode;
+  $('#splitter').hidden = !splitMode;
+  $('#bar-left').hidden = !splitMode;
+  $('#pane-left').classList.toggle('focused', focusedPane === 'left');
+  $('#pane-right').classList.toggle('focused', focusedPane === 'right');
+
+  $('#dashboard').hidden = leftId !== 'home';
+  $('#view-space-infra').hidden = leftId !== 'space:infra';
+  $('#view-space-studio').hidden = leftId !== 'space:studio';
+  $('#view-space-arcade').hidden = leftId !== 'space:arcade';
+  $('#view-space-system').hidden = leftId !== 'space:system';
+
+  if (leftId === 'home') renderDashboard();
+  else if (leftId === 'space:infra') renderInfraHall();
+  else if (leftId === 'space:studio') renderStudioHall();
+  else if (leftId === 'space:arcade') renderArcadeHall();
+  else if (leftId === 'space:system') renderSystemHall();
+
+  const le = isBuiltinView(leftId) ? BUILTIN_VIEW_META[leftId] : findEntry(leftId);
+  const re = rightId ? (isBuiltinView(rightId) ? BUILTIN_VIEW_META[rightId] : findEntry(rightId)) : null;
+  $('#title-left').textContent = le ? le.name : '主视图';
+  $('#url-left').textContent = le ? le.url : '';
+  $('#title-right').textContent = re ? re.name : '右分屏（点左侧分屏图标放入）';
+  $('#url-right').textContent = re ? re.url : '';
+
+  for (const [id, slot] of mountedSlots.entries()) {
+    if (id === leftId) {
+      if (slot.el.parentElement !== $('#body-left')) $('#body-left').appendChild(slot.el);
+      slot.el.hidden = false;
+    } else if (splitMode && id === rightId) {
+      if (slot.el.parentElement !== $('#body-right')) $('#body-right').appendChild(slot.el);
+      slot.el.hidden = false;
+    } else {
+      slot.el.hidden = true;
+    }
+  }
+  renderSidebar();
+  renderTabs();
+}
+
+function jumpSpace(spaceId, openHall = true) {
+  if (!['home', 'infra', 'studio', 'arcade', 'system'].includes(spaceId)) return;
+  activeSpace = spaceId;
+  if (openHall) {
+    openEntry(spaceId === 'home' ? 'home' : `space:${spaceId}`, 'left');
+  } else {
+    renderSidebar();
+  }
+  if (spaceId === 'arcade' && !ARCADE_STATE.scanned_at) loadArcadeGames(false);
+}
+
+async function openEntry(id, targetPane = null) {
+  if (id === 'desktop-apps' || id === 'desktop-files') {
+    sysSubMode = id === 'desktop-files' ? 'files' : 'apps';
+    activeSpace = 'system';
+    id = 'space:system';
+  }
+  if (isBuiltinView(id)) {
+    if (id === 'home') activeSpace = 'home';
+    else if (id.startsWith('space:')) activeSpace = id.slice(6);
+    leftId = id;
+    focusedPane = 'left';
+    if (!openTabs.includes(id)) openTabs.push(id);
+    syncPanesLayout();
+    if (id === 'space:arcade' && !ARCADE_STATE.scanned_at) loadArcadeGames(false);
+    return;
+  }
+  const entry = findEntry(id);
+  if (!entry) return;
+  if (entry.external) {
+    window.open(entry.url, '_blank');
+    toast('已在浏览器新标签打开 ' + entry.name);
+    return;
+  }
+  if (entry.space) activeSpace = entry.space;
+
+  let pane = targetPane || (splitMode ? focusedPane : 'left');
+  if (pane === 'right') {
+    splitMode = true;
+    if (leftId === id) leftId = 'home';
+    rightId = id;
+    focusedPane = 'right';
+  } else {
+    if (splitMode && rightId === id) rightId = null;
+    leftId = id;
+    focusedPane = 'left';
+  }
+  if (!openTabs.includes(id)) openTabs.push(id);
+
+  let slot = mountedSlots.get(id);
+  if (!slot) {
+    const el = document.createElement('div');
+    el.className = 'frame-slot';
+    el.innerHTML = `<div class="frame-loading"><div class="spinner"></div><div class="fl-msg">正在准备 ${esc(entry.name)}…</div></div>`;
+    const body = pane === 'right' ? $('#body-right') : $('#body-left');
+    body.appendChild(el);
+    slot = {el, iframe: null};
+    mountedSlots.set(id, slot);
+  }
+  syncPanesLayout();
+
+  if (entry.service && !entry.up) {
+    const msgEl = slot.el.querySelector('.fl-msg');
+    if (msgEl) msgEl.textContent = `正在后台拉起 ${entry.name} 所需服务…`;
+    startingServices.add(entry.service);
+    renderSidebar(); renderServicePopover();
+    try {
+      const r = await api('/api/service/start', {id: entry.service});
+      if (r.workspace) W = r.workspace;
+      toast(r.result?.msg || `${entry.name} 已启动`);
+    } catch (err) {
+      if (msgEl) msgEl.textContent = `启动失败：${err.message}`;
+      toast(err.message, true);
+      startingServices.delete(entry.service);
+      renderSidebar(); renderServicePopover();
+      return;
+    }
+    startingServices.delete(entry.service);
+    renderAllViews();
+  }
+
+  if (!slot.iframe) {
+    const iframe = document.createElement('iframe');
+    iframe.src = entry.url;
+    iframe.title = entry.name;
+    iframe.onload = () => { const ld = slot.el.querySelector('.frame-loading'); if (ld) ld.remove(); };
+    slot.el.appendChild(iframe);
+    slot.iframe = iframe;
+    setTimeout(() => { const ld = slot.el.querySelector('.frame-loading'); if (ld) ld.remove(); }, 3500);
+  }
+}
+
+function closeTab(id) {
+  if (id === 'home') return;
+  openTabs = openTabs.filter(x => x !== id);
+  const slot = mountedSlots.get(id);
+  if (slot) { slot.el.remove(); mountedSlots.delete(id); }
+  if (leftId === id) leftId = openTabs[openTabs.length - 1] || 'home';
+  if (rightId === id) { rightId = null; splitMode = false; focusedPane = 'left'; }
+  syncPanesLayout();
+}
+
+async function runWorkflow(wfId, btnEl = null) {
+  if (btnEl) btnEl.disabled = true;
+  $('#svc-popover').hidden = true;
+  toast('正在一键拉起场景工作流所需服务…', true);
+  try {
+    const r = await api('/api/workflow/run', {id: wfId});
+    W = r.workspace;
+    renderAllViews();
+    const wf = r.workflow;
+    toast(`「${wf.name}」已就绪`);
+    if (wf.open && wf.open.length) {
+      await openEntry(wf.open[0], 'left');
+      if (wf.split && wf.open[1]) await openEntry(wf.open[1], 'right');
+    }
+  } catch (err) { toast(err.message, true); }
+  finally { if (btnEl) btnEl.disabled = false; }
+}
+
+async function switchScene(sceneId, autoManage = false) {
+  $('#svc-popover').hidden = true;
+  if (autoManage) toast('正在切换场景并调度后台服务…', true);
+  try {
+    const r = await api('/api/scene/switch', {id: sceneId, auto_manage: autoManage});
+    if (r.workspace) W = r.workspace;
+    renderAllViews();
+    if (sceneId === 'play') jumpSpace('arcade', true);
+    else if (sceneId === 'study') jumpSpace('studio', true);
+    else if (sceneId === 'work') jumpSpace('infra', true);
+    toast(autoManage ? `已切入「${r.scene.name}」并优化服务状态` : `已切到「${r.scene.name}」`);
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ============ 自定义首页快启弹窗 ============ */
+function openQuickModal() {
+  $('#quick-filter').value = '';
+  renderQuickModalList();
+  $('#quick-modal').hidden = false;
+  setTimeout(() => $('#quick-filter').focus(), 20);
+}
+
+function renderQuickModalList() {
+  const q = $('#quick-filter').value.trim().toLowerCase();
+  const curSet = new Set((W.prefs?.pinned_quick || []).map(x => `${x.type}:${x.id}`));
+  const groups = [
+    {
+      title: 'Web 工作流与项目入口',
+      items: W.entries.map(e => ({type: 'entry', id: e.id, name: e.name, kw: `${e.name} ${e.subtitle} ${e.space}`})),
+    },
+    {
+      title: '本机高频软件',
+      items: (W.local_apps || []).map(a => ({type: 'app', id: a.id, name: a.name, kw: `${a.name} ${a.desc}`})),
+    },
+    {
+      title: 'Steam 本地游戏库',
+      items: (ARCADE_STATE.games || []).map(g => ({type: 'steam', id: String(g.appid), name: g.name, kw: `${g.name} steam ${g.appid}`})),
+    },
+  ];
+  $('#quick-pick-list').innerHTML = groups.map(grp => {
+    const list = grp.items.filter(it => !q || it.kw.toLowerCase().includes(q));
+    if (!list.length) return '';
+    return `<div><div class="qp-group-title">${esc(grp.title)}</div><div class="qp-grid">` +
+      list.map(it => {
+        const k = `${it.type}:${it.id}`;
+        return `<label class="qp-item"><input type="checkbox" value="${esc(k)}" ${curSet.has(k) ? 'checked' : ''}><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.name)}</span></label>`;
+      }).join('') +
+      `</div></div>`;
+  }).join('') || '<div style="padding:18px;text-align:center;color:var(--ink-3);">无匹配可选项</div>';
+}
+
+/* ============ 事件委托 ============ */
+document.addEventListener('click', async e => {
+  const pop = $('#svc-popover');
+  if (pop && !pop.hidden && !e.target.closest('#svc-popover') && !e.target.closest('#btn-svc-popover')) {
+    pop.hidden = true;
+    $('#btn-svc-popover').classList.remove('active');
+  }
+
+  if (e.target.closest('#btn-svc-popover')) {
+    pop.hidden = !pop.hidden;
+    $('#btn-svc-popover').classList.toggle('active', !pop.hidden);
+    if (!pop.hidden) renderServicePopover();
+    return;
+  }
+
+  if (e.target.closest('#hero-cmd-btn')) { openCmd(); return; }
+  if (e.target.closest('#btn-edit-quick')) { openQuickModal(); return; }
+  if (e.target.closest('#btn-rescan-steam')) { loadArcadeGames(true); return; }
+  if (e.target.closest('#btn-toggle-svc-matrix')) { svcMatrixExpanded = !svcMatrixExpanded; renderDashboard(); return; }
+  if (e.target.closest('#btn-refresh-dapps') || e.target.closest('#btn-refresh-dfiles')) { loadDesktopItems(true); return; }
+
+  const addTech = e.target.closest('[data-add-tech]');
+  if (addTech) {
+    $('#add-modal').hidden = false;
+    $('#add-form').reset();
+    $('#f-space').value = 'studio';
+    $('#f-subgroup').value = 'Tech Projects';
+    setTimeout(() => $('#f-name').focus(), 20);
+    return;
+  }
+
+  const spaceJump = e.target.closest('[data-space-jump]');
+  if (spaceJump) {
+    jumpSpace(spaceJump.dataset.spaceJump, true);
+    return;
+  }
+
+  const sysJump = e.target.closest('[data-sys-jump]');
+  if (sysJump) {
+    sysSubMode = sysJump.dataset.sysJump === 'files' ? 'files' : 'apps';
+    jumpSpace('system', true);
+    return;
+  }
+
+  const sysTab = e.target.closest('[data-sys-tab]');
+  if (sysTab) {
+    sysSubMode = sysTab.dataset.sysTab === 'files' ? 'files' : 'apps';
+    activeSpace = 'system';
+    openEntry('space:system', 'left');
+    return;
+  }
+
+  const studioFilter = e.target.closest('[data-studio-filter]');
+  if (studioFilter) {
+    studioSubFilter = studioFilter.dataset.studioFilter;
+    renderStudioHall();
+    return;
+  }
+
+  const dappCatBtn = e.target.closest('[data-dapp-cat]');
+  if (dappCatBtn) { dAppCat = dappCatBtn.dataset.dappCat; renderSystemHall(); return; }
+
+  const launchSteamBtn = e.target.closest('[data-launch-steam]');
+  if (launchSteamBtn) { launchSteamGame(launchSteamBtn.dataset.launchSteam); return; }
+
+  const openPathEl = e.target.closest('[data-open-path]');
+  if (openPathEl) { openDesktopItem(openPathEl.dataset.openPath, false); return; }
+
+  const revealPathEl = e.target.closest('[data-reveal-path]');
+  if (revealPathEl) { e.stopPropagation(); openDesktopItem(revealPathEl.dataset.revealPath, true); return; }
+
+  const sceneAuto = e.target.closest('[data-scene-auto]');
+  if (sceneAuto) { switchScene(sceneAuto.dataset.sceneAuto, true); return; }
+
+  const appBtn = e.target.closest('[data-launch-app]');
+  if (appBtn) { launchApp(appBtn.dataset.launchApp); return; }
+
+  const splitBtn = e.target.closest('[data-split-open]');
+  if (splitBtn) { e.stopPropagation(); openEntry(splitBtn.dataset.splitOpen, 'right'); return; }
+
+  const delBtn = e.target.closest('[data-del]');
+  if (delBtn) {
+    e.stopPropagation();
+    const cid = delBtn.dataset.del;
+    const r = await api('/api/entries/remove', {id: cid});
+    W = r.workspace;
+    closeTab(cid);
+    renderAllViews();
+    toast('已删除入口');
+    return;
+  }
+
+  const openEl = e.target.closest('[data-open]');
+  if (openEl) { openEntry(openEl.dataset.open); return; }
+
+  const closeTabBtn = e.target.closest('[data-close-tab]');
+  if (closeTabBtn) { e.stopPropagation(); closeTab(closeTabBtn.dataset.closeTab); return; }
+
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) {
+    const id = tabBtn.dataset.tab;
+    if (splitMode && id === rightId) { focusedPane = 'right'; syncPanesLayout(); }
+    else openEntry(id, 'left');
+    return;
+  }
+
+  const svcBtn = e.target.closest('[data-svc]');
+  if (svcBtn) {
+    const sid = svcBtn.dataset.svc, act = svcBtn.dataset.act;
+    startingServices.add(sid);
+    renderAllViews();
+    try {
+      const r = await api(act === 'stop' ? '/api/service/stop' : '/api/service/start', {id: sid});
+      W = r.workspace;
+      toast(r.result?.msg || '完成');
+    } catch (err) { toast(err.message, true); }
+    finally { startingServices.delete(sid); renderAllViews(); }
+    return;
+  }
+
+  const wfBtn = e.target.closest('[data-wf]');
+  if (wfBtn) { runWorkflow(wfBtn.dataset.wf, wfBtn); }
+});
+
+document.addEventListener('change', async e => {
+  if (e.target && e.target.id === 'desktop-clean-toggle') {
+    const hidden = e.target.checked;
+    try {
+      const r = await api('/api/desktop/icons', {hidden});
+      W = r.workspace;
+      toast(r.hidden ? '已开启桌面极简纯净模式 ✓' : '已恢复显示桌面 4 个分类文件夹 ✓');
+    } catch (err) { e.target.checked = !hidden; toast('切换失败：' + err.message, true); }
+    return;
+  }
+  if (e.target && e.target.id === 'autostart-toggle') {
+    const enabled = e.target.checked;
+    try {
+      const r = await api('/api/autostart', {enabled});
+      W = r.workspace;
+      toast(r.autostart ? '已开启开机自动启动（系统托盘常驻）' : '已关闭开机自动启动');
+    } catch (err) { e.target.checked = !enabled; toast('设置失败：' + err.message, true); }
+  }
+});
+
+$('#pane-left').addEventListener('mousedown', () => { if (splitMode && focusedPane !== 'left') { focusedPane = 'left'; syncPanesLayout(); } });
+$('#pane-right').addEventListener('mousedown', () => { if (splitMode && focusedPane !== 'right') { focusedPane = 'right'; syncPanesLayout(); } });
+
+$('#btn-collapse').onclick = () => patchPrefs({sidebar_collapsed: !W.prefs.sidebar_collapsed});
+$('#btn-theme').onclick = () => patchPrefs({theme: W.prefs.theme === 'dark' ? 'light' : 'dark'});
+$('#zoom-select').addEventListener('change', async e => {
+  const z = parseFloat(e.target.value) || 1;
+  await patchPrefs({ui_zoom: z});
+  toast('界面缩放已设为 ' + Math.round(z * 100) + '%');
+});
+
+$('#btn-split').onclick = () => {
+  splitMode = !splitMode;
+  if (!splitMode) focusedPane = 'left';
+  else if (!rightId) focusedPane = 'right';
+  syncPanesLayout();
+};
+$('#btn-swap-panes').onclick = () => {
+  if (!splitMode) return;
+  const tmp = leftId;
+  leftId = rightId || 'home';
+  rightId = tmp === 'home' ? null : tmp;
+  if (!rightId) splitMode = false;
+  syncPanesLayout();
+};
+$('#btn-close-right').onclick = () => { splitMode = false; focusedPane = 'left'; syncPanesLayout(); };
+
+$('#btn-reload-frame').onclick = () => {
+  const curId = splitMode && focusedPane === 'right' ? rightId : leftId;
+  if (!curId || isBuiltinView(curId)) { refreshWorkspace(true); toast('已刷新工作区状态'); return; }
+  const slot = mountedSlots.get(curId);
+  const entry = findEntry(curId);
+  if (slot && slot.iframe && entry) { slot.iframe.src = entry.url; toast('正在刷新 ' + entry.name); }
+};
+$('#btn-open-ext').onclick = () => {
+  const curId = splitMode && focusedPane === 'right' ? rightId : leftId;
+  const entry = curId && !isBuiltinView(curId) ? findEntry(curId) : null;
+  if (entry) window.open(entry.url, '_blank');
+  else toast('当前位于内置视图');
+};
+
+/* ============ 分屏拖拽条 ============ */
+(() => {
+  const sp = $('#splitter'), pl = $('#pane-left'), pr = $('#pane-right');
+  let dragging = false;
+  sp.addEventListener('mousedown', () => { dragging = true; sp.classList.add('dragging'); document.body.style.userSelect = 'none'; });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const rect = $('#viewport').getBoundingClientRect();
+    const pct = Math.max(22, Math.min(78, ((e.clientX - rect.left) / rect.width) * 100));
+    pl.style.flex = `0 0 ${pct}%`;
+    pr.style.flex = '1 1 0';
+  });
+  window.addEventListener('mouseup', () => { if (dragging) { dragging = false; sp.classList.remove('dragging'); document.body.style.userSelect = ''; } });
+})();
+
+/* ============ Ctrl+K 命令面板 ============ */
+let cmdItems = [], cmdIdx = 0;
+function openCmd() {
+  $('#cmd-modal').hidden = false;
+  $('#cmd-input').value = '';
+  renderCmd();
+  setTimeout(() => $('#cmd-input').focus(), 20);
+}
+function closeCmd() { $('#cmd-modal').hidden = true; }
+function renderCmd() {
+  const q = $('#cmd-input').value.trim().toLowerCase();
+  const all = [
+    {type: 'space', id: 'home', name: 'Space · Home 总览仪表盘', sub: '空间', icon: 'grid', kw: 'home 首页 总览'},
+    {type: 'space', id: 'infra', name: 'Space · Infra 研发与 AI 基建', sub: '空间', icon: 'cpu', kw: 'infra 研发 看板 代理'},
+    {type: 'space', id: 'studio', name: 'Space · Studio 作品、论文与技术项目', sub: '空间', icon: 'graduation', kw: 'studio 作品 论文 技术项目'},
+    {type: 'space', id: 'arcade', name: 'Space · Arcade Steam 游戏与娱乐', sub: '空间', icon: 'gamepad', kw: 'arcade steam 游戏 娱乐'},
+    {type: 'space', id: 'system', name: 'Space · System 桌面软件与文件箱', sub: '空间', icon: 'monitor', kw: 'system 软件 文件 桌面'},
+    ...(ARCADE_STATE.games || []).map(g => ({type: 'steam', id: String(g.appid), name: `Steam：${g.name}`, sub: `App ${g.appid}`, icon: 'gamepad', kw: `steam 游戏 ${g.name} ${g.appid}`})),
+    ...(W.local_apps || []).filter(a => a.installed).map(a => ({type: 'app', id: a.id, name: `启动：${a.name}`, sub: '本机应用', icon: a.icon, kw: `app 应用 ${a.name} ${a.desc}`})),
+    ...(D_ITEMS.apps || []).map(a => ({type: 'ditem', path: a.path, name: `软件：${a.name}`, sub: a.category, icon: 'rocket', kw: `桌面软件 ${a.name} ${a.category}`})),
+    ...(D_ITEMS.files || []).map(f => ({type: 'ditem', path: f.path, name: `文件：${f.name}`, sub: f.folder, icon: 'file', kw: `桌面文件 ${f.name} ${f.folder}`})),
+    ...W.entries.map(e => ({type: 'entry', id: e.id, name: e.name, sub: e.space || e.group, icon: e.icon, kw: `${e.name} ${e.subtitle} ${e.keywords || ''} ${e.url}`})),
+    ...W.workflows.map(w => ({type: 'wf', id: w.id, name: '工作流：' + w.name, sub: '一键分屏', icon: 'play', kw: `${w.name} ${w.desc}`})),
+  ];
+  cmdItems = q ? all.filter(x => x.kw.toLowerCase().includes(q)) : all;
+  cmdIdx = Math.min(cmdIdx, Math.max(0, cmdItems.length - 1));
+  $('#cmd-list').innerHTML = cmdItems.map((it, i) =>
+    `<button class="cmd-item${i === cmdIdx ? ' sel' : ''}" data-ci="${i}">${iconSvg(it.icon)}<span>${esc(it.name)}</span><span class="sub">${esc(it.sub)}</span></button>`
+  ).join('') || '<div style="padding:18px;text-align:center;color:var(--ink-3)">未找到匹配项</div>';
+}
+function execCmd(item, split = false) {
+  closeCmd();
+  if (!item) return;
+  if (item.type === 'wf') runWorkflow(item.id);
+  else if (item.type === 'space') jumpSpace(item.id, true);
+  else if (item.type === 'steam') launchSteamGame(item.id);
+  else if (item.type === 'app') launchApp(item.id);
+  else if (item.type === 'ditem') openDesktopItem(item.path, false);
+  else openEntry(item.id, split ? 'right' : 'left');
+}
+
+document.addEventListener('input', e => {
+  if (e.target && e.target.id === 'dapp-search') {
+    dAppQuery = e.target.value;
+    renderSystemHall();
+    const inp = $('#dapp-search');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  } else if (e.target && e.target.id === 'dfile-search') {
+    dFileQuery = e.target.value;
+    renderSystemHall();
+    const inp = $('#dfile-search');
+    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  } else if (e.target && e.target.id === 'quick-filter') {
+    renderQuickModalList();
+  }
+});
+
+$('#btn-cmd').onclick = openCmd;
+$('#cmd-input').addEventListener('input', () => { cmdIdx = 0; renderCmd(); });
+$('#cmd-input').addEventListener('keydown', e => {
+  if (e.key === 'Escape') return closeCmd();
+  if (e.key === 'ArrowDown') { e.preventDefault(); cmdIdx = (cmdIdx + 1) % Math.max(1, cmdItems.length); renderCmd(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); cmdIdx = (cmdIdx - 1 + Math.max(1, cmdItems.length)) % Math.max(1, cmdItems.length); renderCmd(); }
+  else if (e.key === 'Enter') { e.preventDefault(); execCmd(cmdItems[cmdIdx], e.shiftKey); }
+});
+$('#cmd-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-ci]');
+  if (b) execCmd(cmdItems[+b.dataset.ci], e.shiftKey);
+});
+$('#cmd-modal').addEventListener('click', e => { if (e.target === $('#cmd-modal')) closeCmd(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+});
+
+/* ============ 添加入口与自定义快启弹窗交互 ============ */
+$('#btn-add-entry').onclick = () => {
+  $('#add-modal').hidden = false;
+  $('#add-form').reset();
+  $('#f-space').value = ['infra', 'studio', 'arcade', 'system'].includes(activeSpace) ? activeSpace : 'studio';
+  $('#f-subgroup').value = activeSpace === 'arcade' ? 'Self-Built Projects' : (activeSpace === 'infra' ? 'AI & Dev Services' : 'Tech Projects');
+  setTimeout(() => $('#f-name').focus(), 20);
+};
+$('#btn-add-cancel').onclick = () => { $('#add-modal').hidden = true; };
+$('#add-modal').addEventListener('click', e => { if (e.target === $('#add-modal')) $('#add-modal').hidden = true; });
+$('#add-form').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const sp = $('#f-space').value;
+    const sg = $('#f-subgroup').value.trim() || 'Tech Projects';
+    const r = await api('/api/entries/add', {
+      name: $('#f-name').value, url: $('#f-url').value, space: sp, sub_group: sg, group: sg, subtitle: $('#f-sub').value,
+    });
+    W = r.workspace;
+    $('#add-modal').hidden = true;
+    renderAllViews();
+    toast('已添加到 ' + sp.toUpperCase());
+    openEntry(r.id);
+  } catch (err) { toast(err.message, true); }
+};
+
+$('#btn-quick-cancel').onclick = () => { $('#quick-modal').hidden = true; };
+$('#quick-modal').addEventListener('click', e => { if (e.target === $('#quick-modal')) $('#quick-modal').hidden = true; });
+$('#btn-quick-reset').onclick = async () => {
+  const def = [
+    {type: 'app', id: 'steam'}, {type: 'app', id: 'wechat'},
+    {type: 'entry', id: 'taskmirror'}, {type: 'entry', id: 'proxy-panel'},
+    {type: 'entry', id: 'sag-wiki'}, {type: 'entry', id: 'paper-ai'}, {type: 'app', id: 'antigravity'},
+  ];
+  await patchPrefs({pinned_quick: def});
+  $('#quick-modal').hidden = true;
+  toast('已恢复默认快启推荐');
+};
+$('#quick-form').onsubmit = async e => {
+  e.preventDefault();
+  const checked = [...document.querySelectorAll('#quick-pick-list input:checked')].slice(0, 16).map(el => {
+    const [type, ...rest] = el.value.split(':');
+    return {type, id: rest.join(':')};
+  });
+  await patchPrefs({pinned_quick: checked});
+  $('#quick-modal').hidden = true;
+  toast(`已保存 ${checked.length} 个首页快启项`);
+};
+
+/* ============ 初始化与防闪烁增量轮询 ============ */
+let lastWorkspaceSig = '';
+function workspaceSig(ws) {
+  return JSON.stringify({
+    s: (ws.services || []).map(x => [x.id, x.up, x.available]),
+    e: (ws.entries || []).map(x => [x.id, x.up, x.name, x.space, x.sub_group]),
+    a: ws.active_scene,
+    l: (ws.local_apps || []).map(x => [x.id, x.installed, x.running]),
+    d: ws.desktop_icons_hidden,
+    au: ws.autostart,
+    p: ws.prefs,
+  });
+}
+
+async function refreshWorkspace(force = false) {
+  try {
+    const next = await api('/api/workspace');
+    const sig = workspaceSig(next);
+    W = next;
+    if (!force && sig === lastWorkspaceSig) return;
+    lastWorkspaceSig = sig;
+    applyPrefs();
+    renderAllViews();
+  } catch (e) {}
+}
+
+(async () => {
+  await refreshWorkspace(true);
+  syncPanesLayout();
+  loadDesktopItems();
+  loadArcadeGames(false);
+  loadTelemetry();
+
+  const sp = new URLSearchParams(location.search);
+  const qOpen = sp.get('open');
+  const qWf = sp.get('wf');
+  const qScene = sp.get('scene');
+  if (qOpen || qWf || qScene) {
+    history.replaceState(null, '', IS_DESKTOP ? '/?desktop=1' : '/');
+    if (qScene) await switchScene(qScene, false);
+    if (qWf) await runWorkflow(qWf);
+    else if (qOpen) await openEntry(qOpen);
+  }
+
+  setInterval(() => {
+    if (document.hidden) return;
+    const bigClk = $('#live-big-clock');
+    if (bigClk) bigClk.textContent = nowFullTime();
+    const clk = $('#hero-clock');
+    if (clk) clk.textContent = nowClock();
+  }, 1000);
+  setInterval(() => { if (!document.hidden && leftId === 'home') loadTelemetry(); }, 10000);
+  setInterval(() => { if (!document.hidden) refreshWorkspace(false); }, 6000);
+})();
+</script>
+</body>
+</html>
