@@ -13,6 +13,7 @@ usage:
 """
 import concurrent.futures
 import ctypes
+import ctypes.wintypes
 import glob
 import hashlib
 import http.client
@@ -582,29 +583,109 @@ class _PROCESSENTRY32W(ctypes.Structure):
     ]
 
 
-def _seelen_running() -> bool:
-    """用原生 Win32 快照 API 零弹窗、零子进程检测 seelen-ui.exe。"""
-    if os.name != 'nt':
-        return False
+def _pids_by_exe(exe_name: str) -> set[int]:
+    """用原生 Win32 快照 API 零弹窗、零子进程查找指定 exe 的所有 PID。"""
+    if os.name != 'nt' or not exe_name:
+        return set()
+    target = exe_name.lower()
+    pids: set[int] = set()
     snap = ctypes.windll.kernel32.CreateToolhelp32Snapshot(0x00000002, 0)
     if snap in (0, -1, ctypes.c_void_p(-1).value):
-        return False
+        return pids
     try:
         pe = _PROCESSENTRY32W()
         pe.dwSize = ctypes.sizeof(_PROCESSENTRY32W)
         k32 = ctypes.windll.kernel32
         if not k32.Process32FirstW(snap, ctypes.byref(pe)):
-            return False
+            return pids
         while True:
-            if (pe.szExeFile or '').lower() == 'seelen-ui.exe':
-                return True
+            if (pe.szExeFile or '').lower() == target:
+                pids.add(int(pe.th32ProcessID))
             if not k32.Process32NextW(snap, ctypes.byref(pe)):
                 break
-        return False
+        return pids
     except Exception:
-        return False
+        return pids
     finally:
         ctypes.windll.kernel32.CloseHandle(snap)
+
+
+def _seelen_running() -> bool:
+    """用原生 Win32 快照 API 零弹窗、零子进程检测 seelen-ui.exe。"""
+    return bool(_pids_by_exe('seelen-ui.exe'))
+
+
+_IGNORED_WAKE_CLASSES = frozenset({
+    'LauncherSystemTrayHandler',
+    'Chrome_SystemMessageWindow',
+    'Base_PowerMessageWindow',
+    'MSCTFIME UI',
+    'IME',
+    'Default IME',
+})
+
+
+def _wake_running_app_window(exe_name: str) -> bool:
+    """将已在后台或托盘运行的 GUI 应用主窗口重新显示并拉到前台。"""
+    if os.name != 'nt':
+        return False
+    pids = _pids_by_exe(exe_name)
+    if not pids:
+        return False
+    wt = ctypes.wintypes
+    u32 = ctypes.windll.user32
+    k32 = ctypes.windll.kernel32
+    candidates: list[tuple[int, int, int]] = []
+    WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
+
+    def _cb(hwnd, _lp):
+        pid = wt.DWORD()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if int(pid.value) not in pids:
+            return True
+        if u32.GetWindowTextLengthW(hwnd) <= 0:
+            return True
+        cls_buf = ctypes.create_unicode_buffer(128)
+        u32.GetClassNameW(hwnd, cls_buf, 128)
+        cls_name = cls_buf.value or ''
+        if cls_name in _IGNORED_WAKE_CLASSES or cls_name.startswith(('SoPY_', 'Sogou_')):
+            return True
+        iconic = bool(u32.IsIconic(hwnd))
+        rc = wt.RECT()
+        u32.GetWindowRect(hwnd, ctypes.byref(rc))
+        w = rc.right - rc.left
+        h_px = rc.bottom - rc.top
+        if iconic or (w >= 300 and h_px >= 200 and rc.left > -4000 and rc.top > -4000):
+            candidates.append((0 if iconic else 1, max(0, w) * max(0, h_px), int(hwnd)))
+        return True
+
+    u32.EnumWindows(WNDENUMPROC(_cb), 0)
+    if not candidates:
+        return False
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    target_hwnd = candidates[0][2]
+
+    u32.AllowSetForegroundWindow(0xFFFFFFFF)
+    if not u32.IsWindowVisible(target_hwnd):
+        u32.ShowWindow(target_hwnd, 5)  # SW_SHOW
+    if u32.IsIconic(target_hwnd):
+        u32.ShowWindow(target_hwnd, 9)  # SW_RESTORE
+
+    fg_hwnd = u32.GetForegroundWindow()
+    cur_tid = k32.GetCurrentThreadId()
+    fg_tid = u32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
+    target_tid = u32.GetWindowThreadProcessId(target_hwnd, None)
+    attached_fg = bool(fg_tid and fg_tid != cur_tid and u32.AttachThreadInput(cur_tid, fg_tid, True))
+    attached_target = bool(target_tid and target_tid != cur_tid and target_tid != fg_tid and u32.AttachThreadInput(cur_tid, target_tid, True))
+    try:
+        u32.BringWindowToTop(target_hwnd)
+        u32.SetForegroundWindow(target_hwnd)
+    finally:
+        if attached_target:
+            u32.AttachThreadInput(cur_tid, target_tid, False)
+        if attached_fg:
+            u32.AttachThreadInput(cur_tid, fg_tid, False)
+    return True
 
 
 _BUILTIN_LOCAL_APPS = [
@@ -720,7 +801,16 @@ def launch_local_app(app_id: str) -> str:
     if spec.get('kind') == 'bat':
         _spawn_detached(['cmd.exe', '/c', resolved], cwd=os.path.dirname(resolved))
         return f'已启动 {spec["name"]}'
-    _spawn_detached([resolved], cwd=os.path.dirname(resolved))
+    exe_name = os.path.basename(resolved)
+    if _wake_running_app_window(exe_name):
+        return f'已唤起 {spec["name"]}'
+    if app_id == 'epic' and _pids_by_exe(exe_name):
+        os.startfile('com.epicgames.launcher://store')
+        return f'已唤起 {spec["name"]}'
+    if os.name == 'nt':
+        os.startfile(resolved)
+    else:
+        subprocess.Popen([resolved], cwd=os.path.dirname(resolved), close_fds=True)
     return f'已启动 {spec["name"]}'
 
 
