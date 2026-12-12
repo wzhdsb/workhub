@@ -49,6 +49,9 @@ copy local_config.example.json local_config.json
 
 ## 常用脚本与快捷键
 
+- **一键切换桌面模式**：
+  - 运行 `开启新桌面.bat`（或 `pythonw desktop_switch.py --on`）：一键启动 Seelen UI + WorkHub 桌面层并隐藏原生桌面图标；
+  - 运行 `切回原桌面.bat`（或 `pythonw desktop_switch.py --off`）：一键关闭 WorkHub 与 Seelen UI 并恢复原版 Windows 桌面图标；
 - 启动托盘与桌面层：运行 `工作台.bat`（支持在首页开启「开机自动后台启动」）
 - 停止 WorkHub 主服务：运行 `停止工作台.bat`
 - `Ctrl + K`：全量搜索空间、Web 项目、Steam 游戏、桌面软件与文件（`Shift + Enter` 右分屏打开）
