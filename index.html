@@ -198,10 +198,12 @@ button { cursor: pointer; }
   box-shadow: var(--shadow-sm); color: var(--ink-3); font-size: 12px;
   display: flex; align-items: center; gap: 7px; transition: all 0.15s;
 }
+.sb-search > span:first-of-type { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-search:hover { border-color: var(--accent-line); color: var(--ink-1); }
 .sb-kbd {
   margin-left: auto; font-family: var(--mono); font-size: 10px; font-weight: 600;
   padding: 1.5px 6px; border-radius: 5px; background: var(--bg-subtle); color: var(--ink-3);
+  white-space: nowrap; flex: none;
 }
 
 .sb-nav { flex: 1; overflow-y: auto; padding: 6px 9px 12px; }
@@ -395,6 +397,7 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
   display: flex; align-items: center; gap: 9px; font-size: 12.5px;
   transition: all 0.15s; box-shadow: inset 0 1px 2px rgba(15,23,42,0.03);
 }
+.hero-search > span:first-of-type { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-search:hover { border-color: var(--accent-line); background: var(--surface); color: var(--ink-1); box-shadow: 0 0 0 3px var(--accent-soft); }
 .hero-search .sb-kbd { background: var(--surface); border: 1px solid var(--line); }
 
@@ -767,7 +770,7 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
       </div>
       <button class="sb-search" id="btn-cmd" title="快速搜索与跳转 (Ctrl+K)">
         <svg class="ic"><use href="#i-search"/></svg>
-        <span>搜索入口 / 游戏 / 软件…</span>
+        <span>搜索项目 / 游戏…</span>
         <span class="sb-kbd">Ctrl K</span>
       </button>
     </div>
