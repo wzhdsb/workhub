@@ -165,8 +165,8 @@ SPACES = [
     },
     {
         'id': 'arcade', 'name': 'Arcade', 'rail_label': 'Arcade', 'tone': 'amber',
-        'subtitle': 'Steam 游戏 · 娱乐与影音',
-        'desc': '本地 Steam 游戏自动收录、娱乐项目与休闲影音',
+        'subtitle': 'Steam / Epic 游戏 · 娱乐与影音',
+        'desc': '本地 Steam / Epic 游戏自动收录、娱乐项目与休闲影音',
     },
     {
         'id': 'system', 'name': 'System', 'rail_label': 'Sys', 'tone': 'slate',
@@ -186,13 +186,13 @@ _DEFAULT_ENTRIES = [
         'id': 'ent-bilibili', 'space': 'arcade', 'sub_group': 'Media & Chill',
         'group': '娱乐与放松', 'name': 'B站 · 哔哩哔哩',
         'subtitle': '独立标签直接打开 · 追番视频', 'url': 'https://www.bilibili.com/',
-        'service': None, 'icon': 'play', 'external': True, 'keywords': 'bilibili b站 视频 娱乐 番剧 arcade',
+        'service': None, 'icon': 'bilibili', 'external': True, 'keywords': 'bilibili b站 视频 娱乐 番剧 arcade',
     },
     {
         'id': 'ent-music', 'space': 'arcade', 'sub_group': 'Media & Chill',
         'group': '娱乐与放松', 'name': '网易云音乐',
         'subtitle': '独立标签直接打开 · 背景音乐', 'url': 'https://music.163.com/',
-        'service': None, 'icon': 'headphones', 'external': True, 'keywords': 'music 音乐 网易云 听歌 娱乐 arcade',
+        'service': None, 'icon': 'netease', 'external': True, 'keywords': 'music 音乐 网易云 听歌 娱乐 arcade',
     },
 ]
 
@@ -631,6 +631,20 @@ _BUILTIN_LOCAL_APPS = [
         ],
     },
     {
+        'id': 'epic',
+        'name': 'Epic Games 平台',
+        'icon': 'epic',
+        'scene': 'play',
+        'desc': 'Epic 游戏商店与本地游戏库',
+        'kind': 'exe',
+        'paths': [
+            r'D:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe',
+            r'D:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe',
+            r'C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe',
+            r'C:\Program Files (x86)\Epic Games\Launcher\Portal\Binaries\Win32\EpicGamesLauncher.exe',
+        ],
+    },
+    {
         'id': 'wechat',
         'name': '微信 PC 版',
         'icon': 'link',
@@ -797,13 +811,36 @@ def _classify_desktop_app(name: str, folder_name: str) -> str:
     if folder_name.startswith('04_'):
         return '硬件与工具'
     low = name.lower()
-    if any(k in low for k in ('steam', 'epic', 'taptap', 'wegame', '5e', '完美', '战网', '影之刃', '霍格沃茨', '加速器', 'potplayer')):
+    if any(k in low for k in ('steam', 'epic', 'taptap', 'wegame', '5e', '完美', '战网', '影之刃', '加速器', 'potplayer')):
         return '游戏与娱乐'
     if any(k in low for k in ('微信', 'qq', 'yy', '企业微信', '腾讯会议', '腾讯视频', '音乐', '淘宝', '有道')):
         return '沟通与影音'
     if any(k in low for k in ('cherry', 'icue', 'logitech', 'cpu-z', 'afterburner', 'g-menu', 'display widget', 'ultraiso', 'win32disk', 'snipaste', '迅雷')):
         return '硬件与工具'
     return '工作与开发'
+
+
+def _is_broken_url_shortcut(fp: Path) -> bool:
+    try:
+        raw = fp.read_bytes()
+    except OSError:
+        return False
+    text = None
+    for enc in ('utf-8-sig', 'utf-8', 'gbk', 'mbcs'):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if not text:
+        return False
+    for line in text.splitlines():
+        s = line.strip()
+        if s.lower().startswith('iconfile='):
+            target = os.path.expandvars(s.split('=', 1)[1].strip().strip('"'))
+            if len(target) >= 3 and target[1:3] in (':\\', ':/') and target.lower().endswith('.exe') and not os.path.exists(target):
+                return True
+    return False
 
 
 def scan_desktop_items() -> dict:
@@ -816,6 +853,8 @@ def scan_desktop_items() -> dict:
             return
         ext = fp.suffix.lower()
         if ext in ('.lnk', '.url'):
+            if ext == '.url' and _is_broken_url_shortcut(fp):
+                return
             stem = fp.stem
             key = stem.lower()
             if key not in apps_map or not is_public:
@@ -1133,10 +1172,11 @@ def open_desktop_item(target_path: str, reveal: bool = False) -> str:
     return f'已打开 {p.name}'
 
 
-_STEAM_CACHE = {'ts': 0.0, 'games': []}
+_STEAM_CACHE = {'ts': 0.0, 'games': [], 'epic_games': []}
 _STEAM_LOCK = threading.Lock()
 _STEAM_TTL = 600.0
 STEAM_IGNORE_APPIDS = {'228980'}
+_EPIC_MANIFESTS_DIR = Path(os.environ.get('PROGRAMDATA', r'C:\ProgramData')) / 'Epic' / 'EpicGamesLauncher' / 'Data' / 'Manifests'
 _STEAM_ROOT_CANDIDATES = [
     Path(r'D:\Games\Steam'),
     Path(r'D:\games\steam'),
@@ -1206,12 +1246,47 @@ def _find_steam_cover_path(appid: str, roots: list[Path] | None = None) -> Path 
     return None
 
 
+def _scan_epic_games() -> list[dict]:
+    if not _EPIC_MANIFESTS_DIR.is_dir():
+        return []
+    out: list[dict] = []
+    for item_file in sorted(_EPIC_MANIFESTS_DIR.glob('*.item')):
+        try:
+            d = json.loads(item_file.read_text(encoding='utf-8', errors='ignore'))
+        except Exception:
+            continue
+        if not isinstance(d, dict):
+            continue
+        install_loc = str(d.get('InstallLocation') or '').strip()
+        if not install_loc or not os.path.isdir(install_loc):
+            continue
+        launch_exe = str(d.get('LaunchExecutable') or '').strip()
+        if launch_exe and not os.path.exists(os.path.join(install_loc, launch_exe)):
+            continue
+        ns = str(d.get('CatalogNamespace') or '').strip()
+        cat_id = str(d.get('CatalogItemId') or '').strip()
+        app_name = str(d.get('AppName') or '').strip()
+        if not app_name:
+            continue
+        launch_uri = f'com.epicgames.launcher://apps/{ns}%3A{cat_id}%3A{app_name}?action=launch&silent=true' if (ns and cat_id) else f'com.epicgames.launcher://apps/{app_name}?action=launch&silent=true'
+        out.append({
+            'platform': 'epic',
+            'appid': app_name,
+            'name': str(d.get('DisplayName') or app_name).strip(),
+            'size_bytes': int(d.get('InstallSize') or 0),
+            'has_cover': False,
+            'launch_uri': launch_uri,
+        })
+    return out
+
+
 def scan_steam_games(force: bool = False) -> dict:
     with _STEAM_LOCK:
         now = time.time()
         if not force and _STEAM_CACHE['ts'] > 0 and (now - _STEAM_CACHE['ts']) < _STEAM_TTL:
             return {
                 'games': list(_STEAM_CACHE['games']),
+                'epic_games': list(_STEAM_CACHE['epic_games']),
                 'scanned_at': int(_STEAM_CACHE['ts']),
                 'cached': True,
             }
@@ -1237,6 +1312,7 @@ def scan_steam_games(force: bool = False) -> dict:
                 size_bytes = int(sz_m.group(1)) if sz_m else 0
                 last_updated = int(lu_m.group(1)) if lu_m else 0
                 games_map[aid] = {
+                    'platform': 'steam',
                     'appid': aid,
                     'name': name,
                     'size_bytes': size_bytes,
@@ -1245,12 +1321,21 @@ def scan_steam_games(force: bool = False) -> dict:
                     'library_root': str(root),
                 }
         games = sorted(games_map.values(), key=lambda g: (g['last_updated'], g['size_bytes']), reverse=True)
+        epic_games = _scan_epic_games()
         _STEAM_CACHE['ts'] = now
         _STEAM_CACHE['games'] = games
-        return {'games': list(games), 'scanned_at': int(now), 'cached': False}
+        _STEAM_CACHE['epic_games'] = epic_games
+        return {'games': list(games), 'epic_games': list(epic_games), 'scanned_at': int(now), 'cached': False}
 
 
-def launch_steam_game(appid: str) -> str:
+def launch_steam_game(appid: str = '', platform: str = 'steam', launch_uri: str = '') -> str:
+    plat = str(platform or 'steam').strip().lower()
+    if plat == 'epic':
+        uri = str(launch_uri or '').strip()
+        if not uri.startswith('com.epicgames.launcher://apps/') or any(c in uri for c in ('"', "'", '`', '\r', '\n')):
+            raise ValueError('无效的 Epic 启动地址')
+        os.startfile(uri)
+        return '正在唤起 Epic 游戏'
     aid = str(appid or '').strip()
     if not aid.isdigit():
         raise ValueError('无效的 Steam AppID')
@@ -1606,7 +1691,11 @@ class Handler(BaseHTTPRequestHandler):
                 msg = open_desktop_item(str(body.get('path') or ''), bool(body.get('reveal', False)))
                 return self.reply(200, {'ok': True, 'msg': msg})
             if path == '/api/arcade/launch':
-                msg = launch_steam_game(str(body.get('appid') or ''))
+                msg = launch_steam_game(
+                    appid=str(body.get('appid') or ''),
+                    platform=str(body.get('platform') or 'steam'),
+                    launch_uri=str(body.get('launch_uri') or ''),
+                )
                 return self.reply(200, {'ok': True, 'msg': msg})
             if path == '/api/autostart':
                 enabled = set_autostart_enabled(bool(body.get('enabled')))

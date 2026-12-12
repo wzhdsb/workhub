@@ -233,6 +233,8 @@ button { cursor: pointer; }
 .tone-violet { color: var(--violet-fg); background: var(--violet-bg); }
 .tone-amber { color: var(--amber-fg); background: var(--amber-bg); }
 .tone-slate { color: var(--slate-fg); background: var(--slate-bg); }
+.tone-pink { color: #fb7299; background: rgba(251, 114, 153, 0.14); }
+.tone-crimson { color: #e60026; background: rgba(230, 0, 38, 0.12); }
 
 .nav-item .sb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-count { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); background: var(--bg-subtle); padding: 1px 6px; border-radius: 999px; }
@@ -744,6 +746,9 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
     <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09Z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2Z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
     <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-bilibili" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5 11 6.5M16 3.5 13 6.5"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5"/><path d="M8.5 12v2M15.5 12v2"/></symbol>
+    <symbol id="i-netease" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12.5 16.5a2 2 0 1 1-1-1.7V8.5l4-1v2.8"/></symbol>
+    <symbol id="i-epic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v12.8L12 21l-7-4.7V3.5Z"/><path d="M9 8h6M9 12h4.5M9 16h6M9 8v8"/></symbol>
   </defs>
 </svg>
 
@@ -923,6 +928,12 @@ const TONE_MAP = {
   system: 'tone-slate',
 };
 
+const entryToneOf = e => {
+  if (e?.icon === 'bilibili') return 'tone-pink';
+  if (e?.icon === 'netease') return 'tone-crimson';
+  return TONE_MAP[e?.space] || 'tone-indigo';
+};
+
 let W = {
   spaces: [], entries: [], services: [], workflows: [], scenes: [],
   active_scene: 'all', local_apps: [],
@@ -930,7 +941,7 @@ let W = {
   autostart: false,
 };
 let D_ITEMS = {folders: [], files: [], apps: []};
-let ARCADE_STATE = {games: [], scanned_at: 0, cached: false};
+let ARCADE_STATE = {games: [], epic_games: [], scanned_at: 0, cached: false};
 let TELEMETRY = null;
 let lastTelemetrySig = '';
 let dAppQuery = '';
@@ -1162,7 +1173,7 @@ function renderRail() {
 }
 
 function renderEntryNavBtn(e) {
-  const tone = TONE_MAP[e.space] || 'tone-indigo';
+  const tone = entryToneOf(e);
   const isAct = e.id === leftId || (splitMode && e.id === rightId);
   const isBusy = e.service && startingServices.has(e.service);
   const dotCls = isBusy ? 'busy' : (e.up ? 'ok' : '');
@@ -1234,11 +1245,22 @@ function renderSidebar() {
   } else if (activeSpace === 'arcade') {
     const arcEntries = W.entries.filter(e => e.space === 'arcade');
     const steamGames = ARCADE_STATE.games || [];
+    const epicGames = ARCADE_STATE.epic_games || [];
+    const platformApps = (W.local_apps || []).filter(a => a.installed && (a.id === 'steam' || a.id === 'epic'));
     html += `<button class="nav-item${leftId === 'space:arcade' ? ' active' : ''}" data-open="space:arcade"><span class="nav-badge tone-amber">${iconSvg('gamepad')}</span><span class="sb-text">Arcade 游戏大厅</span></button>`;
-    if (steamGames.length) {
-      html += `<div class="sb-group-title"><span>Steam Library</span><span>${steamGames.length}</span></div>`;
+    if (platformApps.length) {
+      html += `<div class="sb-group-title"><span>Platforms</span><span>${platformApps.length}</span></div>`;
+      html += platformApps.map(a =>
+        `<button class="nav-item" data-launch-app="${esc(a.id)}"><span class="nav-badge tone-slate">${iconSvg(a.icon)}</span><span class="sb-text">${esc(a.name)}</span></button>`
+      ).join('');
+    }
+    if (steamGames.length || epicGames.length) {
+      html += `<div class="sb-group-title"><span>Steam & Epic</span><span>${steamGames.length + epicGames.length}</span></div>`;
       html += steamGames.map(g =>
         `<button class="nav-item" data-launch-steam="${esc(g.appid)}"><span class="nav-badge tone-amber">${iconSvg('gamepad')}</span><span class="sb-text">${esc(g.name)}</span></button>`
+      ).join('');
+      html += epicGames.map(g =>
+        `<button class="nav-item" data-launch-epic="${esc(g.launch_uri)}"><span class="nav-badge tone-slate">${iconSvg('epic')}</span><span class="sb-text">${esc(g.name)}</span></button>`
       ).join('');
     }
     html += `<div class="sb-group-title"><span>Projects & Media</span><span>${arcEntries.length}</span></div>`;
@@ -1307,7 +1329,7 @@ function resolveQuickItem(q) {
     const da = e.id === 'ent-music' ? desktopAppMatch('网易云音乐') : null;
     return {
       kind: 'entry', id: e.id, name: e.name, sub: e.subtitle,
-      up: e.up, badgeType: 'svg', icon: e.icon, tone: TONE_MAP[e.space] || 'tone-indigo',
+      up: e.up, badgeType: 'svg', icon: e.icon, tone: entryToneOf(e),
       fallbackAppPath: da ? da.path : '',
     };
   }
@@ -1462,7 +1484,7 @@ function renderDashboard() {
 
 /* ============ Infra / Studio / Arcade / System 空间大厅 ============ */
 function renderEntryCardHtml(e) {
-  const tone = TONE_MAP[e.space] || 'tone-indigo';
+  const tone = entryToneOf(e);
   return `<div class="entry-card" data-open="${esc(e.id)}">` +
     `<span class="entry-ic ${tone}">${iconSvg(e.icon)}</span>` +
     `<div class="entry-info"><div class="entry-name">${esc(e.name)} <span class="dot ${e.up ? 'ok' : ''}"></span></div>` +
@@ -1522,33 +1544,58 @@ function renderStudioHall() {
 function renderArcadeHall() {
   const box = $('#view-space-arcade');
   if (!box) return;
-  const games = ARCADE_STATE.games || [];
+  const steamGames = ARCADE_STATE.games || [];
+  const epicGames = ARCADE_STATE.epic_games || [];
   const scanTimeTxt = ARCADE_STATE.scanned_at
     ? new Date(ARCADE_STATE.scanned_at * 1000).toLocaleTimeString('zh-CN', {hour12: false}) + (ARCADE_STATE.cached ? '（缓存 · 低占用）' : '（刚刚扫描）')
     : '尚未扫描';
   const arcEntries = W.entries.filter(e => e.space === 'arcade');
   const gameApps = (D_ITEMS.apps || []).filter(a => a.category === '游戏与娱乐');
   const mediaApps = (D_ITEMS.apps || []).filter(a => ['QQ音乐', '网易云音乐', '腾讯视频', 'PotPlayer'].includes(a.name));
+  const launcherKeywords = ['steam', 'epic', 'wegame', '战网', '5e', '完美', 'taptap'];
+  const platformDeskApps = gameApps.filter(a => launcherKeywords.some(k => a.name.toLowerCase().includes(k)));
+  const otherGameApps = gameApps.filter(a => !platformDeskApps.includes(a));
+  const extraInstalledLaunchers = (W.local_apps || []).filter(a => a.installed && a.id === 'epic' && !platformDeskApps.some(p => p.name.toLowerCase().includes('epic')));
+
+  const steamCardsHtml = steamGames.map(g =>
+    `<div class="steam-card">` +
+      `<div class="steam-cover">${g.has_cover ? `<img src="/api/arcade/steam-cover?appid=${encodeURIComponent(g.appid)}" loading="lazy" alt="${esc(g.name)}" onerror="this.remove()">` : ''}` +
+        `<div class="steam-overlay"><span class="steam-pill">Steam · ${esc(g.appid)}</span><span class="steam-pill">${formatSize(g.size_bytes)}</span></div>` +
+      `</div>` +
+      `<div class="steam-body"><div style="min-width:0;flex:1;"><div class="steam-name">${esc(g.name)}</div><div class="steam-meta">Steam 已安装游戏</div></div>` +
+      `<button type="button" class="btn btn-sm btn-primary" data-launch-steam="${esc(g.appid)}">▶ 启动</button></div>` +
+    `</div>`
+  ).join('');
+
+  const epicCardsHtml = epicGames.map(g =>
+    `<div class="steam-card">` +
+      `<div class="steam-cover"><div class="steam-overlay"><span class="steam-pill">Epic Games</span><span class="steam-pill">${formatSize(g.size_bytes)}</span></div></div>` +
+      `<div class="steam-body"><div style="min-width:0;flex:1;"><div class="steam-name">${esc(g.name)}</div><div class="steam-meta">Epic 已安装游戏</div></div>` +
+      `<button type="button" class="btn btn-sm btn-primary" data-launch-epic="${esc(g.launch_uri)}">▶ 启动</button></div>` +
+    `</div>`
+  ).join('');
 
   box.innerHTML = `<div class="dash-in">` +
-    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('gamepad')}Arcade · Steam 游戏库与娱乐空间</div><div class="hall-sub">低频按需扫描本机 Steam 游戏（10 分钟缓存），并聚合自研娱乐项目与影音 · 上次扫描：${esc(scanTimeTxt)}</div></div>` +
-    `<div class="hall-acts"><button type="button" class="btn btn-primary" id="btn-rescan-steam">${iconSvg('refresh')}重新扫描 Steam</button><button type="button" class="btn btn-ghost" data-scene-auto="play">${iconSvg('zap')}休眠后台研发省内存</button></div></div>` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('gamepad')}Arcade · Steam / Epic 游戏与娱乐空间</div><div class="hall-sub">低频按需扫描 Steam 与 Epic 已安装游戏（自动过滤已卸载项，10 分钟缓存）· 上次扫描：${esc(scanTimeTxt)}</div></div>` +
+    `<div class="hall-acts"><button type="button" class="btn btn-primary" id="btn-rescan-steam">${iconSvg('refresh')}重新扫描 Steam / Epic</button><button type="button" class="btn btn-ghost" data-scene-auto="play">${iconSvg('zap')}休眠后台研发省内存</button></div></div>` +
 
-    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>Steam 本地游戏库（${games.length}）</h3><span>读取本地 librarycache 高清封面 · 点击一键启动</span></div></div>` +
-    `<div class="steam-grid">${games.map(g =>
-      `<div class="steam-card">` +
-        `<div class="steam-cover">${g.has_cover ? `<img src="/api/arcade/steam-cover?appid=${encodeURIComponent(g.appid)}" loading="lazy" alt="${esc(g.name)}" onerror="this.remove()">` : ''}` +
-          `<div class="steam-overlay"><span class="steam-pill">App ${esc(g.appid)}</span><span class="steam-pill">${formatSize(g.size_bytes)}</span></div>` +
-        `</div>` +
-        `<div class="steam-body"><div style="min-width:0;flex:1;"><div class="steam-name">${esc(g.name)}</div><div class="steam-meta">Steam 已安装游戏</div></div>` +
-        `<button type="button" class="btn btn-sm btn-primary" data-launch-steam="${esc(g.appid)}">▶ 启动</button></div>` +
-      `</div>`
-    ).join('') || '<div style="padding:22px;color:var(--ink-3);">未检测到 Steam 已安装游戏，可点击右上角「重新扫描 Steam」</div>'}</div></div>` +
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>游戏平台快启（${platformDeskApps.length + extraInstalledLaunchers.length}）</h3><span>Steam / Epic / 战网 / WeGame / 竞技平台</span></div></div>` +
+    `<div class="desk-grid">` +
+      platformDeskApps.map(a =>
+        `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">游戏平台 · ${esc(a.folder)}</div></div></button>`
+      ).join('') +
+      extraInstalledLaunchers.map(a =>
+        `<button type="button" class="dapp-card" data-launch-app="${esc(a.id)}"><span class="dapp-ic tone-slate">${iconSvg(a.icon)}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.desc)}</div></div></button>`
+      ).join('') +
+    `</div></div>` +
+
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>本地已安装游戏库（Steam ${steamGames.length} · Epic ${epicGames.length}）</h3><span>读取本地高清封面 · 已卸载游戏自动隐藏</span></div></div>` +
+    `<div class="steam-grid">${(steamCardsHtml + epicCardsHtml) || '<div style="padding:22px;color:var(--ink-3);">未检测到 Steam / Epic 已安装游戏，可点击右上角「重新扫描 Steam / Epic」</div>'}</div></div>` +
 
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>自研娱乐项目 & 休闲影音</h3><span>本地自研前端与常用放松工具</span></div></div><div class="entry-grid">${arcEntries.map(renderEntryCardHtml).join('')}</div></div>` +
 
-    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>桌面游戏、竞技平台与加速器（${gameApps.length + mediaApps.length}）</h3><span>带真实图标一键唤起</span></div></div>` +
-    `<div class="desk-grid">${[...gameApps, ...mediaApps].map(a =>
+    `<div><div class="sec-head"><div class="sec-title-wrap"><h3>桌面游戏、加速器与影音（${otherGameApps.length + mediaApps.length}）</h3><span>带真实图标一键唤起</span></div></div>` +
+    `<div class="desk-grid">${[...otherGameApps, ...mediaApps].map(a =>
       `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.category)} · ${esc(a.folder)}</div></div></button>`
     ).join('')}</div></div>` +
   `</div>`;
@@ -1641,9 +1688,9 @@ async function loadArcadeGames(force = false) {
     renderSidebar();
     renderDashboard();
     renderArcadeHall();
-    if (force) toast(`Steam 扫描完成：共 ${ARCADE_STATE.games.length} 款已安装游戏`);
+    if (force) toast(`扫描完成：Steam ${ARCADE_STATE.games.length} 款 · Epic ${(ARCADE_STATE.epic_games || []).length} 款`);
   } catch (e) {
-    if (force) toast('Steam 扫描失败：' + e.message, true);
+    if (force) toast('游戏库扫描失败：' + e.message, true);
   }
 }
 
@@ -1656,8 +1703,15 @@ async function openDesktopItem(path, reveal = false) {
 
 async function launchSteamGame(appid) {
   try {
-    const r = await api('/api/arcade/launch', {appid: String(appid)});
+    const r = await api('/api/arcade/launch', {platform: 'steam', appid: String(appid)});
     toast(r.msg || '正在启动 Steam 游戏');
+  } catch (err) { toast(err.message, true); }
+}
+
+async function launchEpicGame(launchUri) {
+  try {
+    const r = await api('/api/arcade/launch', {platform: 'epic', launch_uri: String(launchUri)});
+    toast(r.msg || '正在启动 Epic 游戏');
   } catch (err) { toast(err.message, true); }
 }
 
@@ -1947,6 +2001,9 @@ document.addEventListener('click', async e => {
 
   const launchSteamBtn = e.target.closest('[data-launch-steam]');
   if (launchSteamBtn) { launchSteamGame(launchSteamBtn.dataset.launchSteam); return; }
+
+  const launchEpicBtn = e.target.closest('[data-launch-epic]');
+  if (launchEpicBtn) { launchEpicGame(launchEpicBtn.dataset.launchEpic); return; }
 
   const openPathEl = e.target.closest('[data-open-path]');
   if (openPathEl) { openDesktopItem(openPathEl.dataset.openPath, false); return; }
