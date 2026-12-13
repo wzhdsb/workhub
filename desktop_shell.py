@@ -124,6 +124,9 @@ user32.GetClassNameW.restype = ctypes.c_int
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.ShowWindow.restype = wintypes.BOOL
 
+user32.RegisterWindowMessageW.argtypes = [wintypes.LPCWSTR]
+user32.RegisterWindowMessageW.restype = wintypes.UINT
+
 user32.GetDpiForSystem.argtypes = []
 user32.GetDpiForSystem.restype = wintypes.UINT
 
@@ -142,6 +145,8 @@ WM_WINDOWPOSCHANGING = 0x0046
 WM_SYSCOMMAND = 0x0112
 SC_MINIMIZE = 0xF020
 GW_HWNDNEXT = 2
+GW_OWNER = 4
+WM_TASKBAR_CREATED = int(user32.RegisterWindowMessageW('TaskbarCreated') or 0)
 
 _SHELL_BG_CLASSES = frozenset((
     '',
@@ -160,6 +165,7 @@ SWP_NOMOVE = 0x0002
 SWP_NOZORDER = 0x0004
 SWP_NOACTIVATE = 0x0010
 SWP_FRAMECHANGED = 0x0020
+SW_SHOW = 5
 SW_RESTORE = 9
 
 WNDPROC_TYPE = ctypes.WINFUNCTYPE(
@@ -249,6 +255,8 @@ def _desktop_wndproc(hwnd, msg, wparam, lparam):
     try:
         if msg == WM_ERASEBKGND:
             return 1
+        if WM_TASKBAR_CREATED and msg == WM_TASKBAR_CREATED:
+            threading.Timer(1.0, _ensure_desktop_owner, args=(int(hwnd),)).start()
         if msg == WM_WINDOWPOSCHANGING and lparam:
             wp = _WINDOWPOS.from_address(int(lparam))
             if _LOCK_ZORDER and not _ALLOW_ZORDER_NOW:
@@ -295,10 +303,26 @@ def _has_normal_window_below(hwnd: int) -> bool:
     return False
 
 
+def _ensure_desktop_owner(hwnd: int) -> int:
+    if not hwnd or not user32.IsWindow(hwnd):
+        return 0
+    desktop_host = _find_desktop_host_hwnd()
+    cur_owner = int(user32.GetWindow(hwnd, GW_OWNER) or 0)
+    if desktop_host and cur_owner != desktop_host:
+        user32.SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, LONG_PTR(desktop_host))
+        _log(f'Re-attached WorkHubDesktopShell owner: 0x{cur_owner:x} -> 0x{desktop_host:x}')
+        _fit_and_bottom(hwnd, frame_changed=True)
+    return desktop_host
+
+
 def _keeper_loop(hwnd: int) -> None:
     last_wa = _get_workarea_phys()
     while user32.IsWindow(hwnd):
         try:
+            _ensure_desktop_owner(hwnd)
+            if not user32.IsWindowVisible(hwnd):
+                user32.ShowWindow(hwnd, SW_SHOW)
+                _fit_and_bottom(hwnd, frame_changed=False)
             wa = _get_workarea_phys()
             rect = wintypes.RECT()
             user32.GetWindowRect(hwnd, ctypes.byref(rect))
@@ -308,7 +332,7 @@ def _keeper_loop(hwnd: int) -> None:
                 last_wa = wa
         except Exception:
             pass
-        time.sleep(5.0)
+        time.sleep(2.0)
 
 
 def _find_desktop_host_hwnd() -> int:

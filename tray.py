@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 if sys.stdout is None:
@@ -38,6 +39,7 @@ ID_SCENE_STUDY = 1042
 ID_SCENE_PLAY = 1043
 ID_AUTOSTART = 1031
 ID_EXIT = 1099
+ID_HOTKEY_WORKHUB = 1
 ID_ENTRY_BASE = 2000
 ID_WF_BASE = 2500
 
@@ -66,6 +68,33 @@ def start_desktop_shell():
         )
     except Exception as e:
         _log_tray(f'start_desktop_shell error: {e!r}')
+
+
+def reveal_workhub_desktop(minimize_only: bool = False):
+    """确保 WorkHubDesktopShell 运行并切回桌面将其显示出来。"""
+    need_wait = not bool(ctypes.windll.user32.FindWindowW(None, 'WorkHubDesktopShell'))
+    start_desktop_shell()
+    if need_wait:
+        deadline = time.time() + 4.0
+        while time.time() < deadline:
+            if ctypes.windll.user32.FindWindowW(None, 'WorkHubDesktopShell'):
+                time.sleep(0.35)
+                break
+            time.sleep(0.15)
+    try:
+        import pythoncom
+        import win32com.client
+        pythoncom.CoInitialize()
+        try:
+            shell = win32com.client.Dispatch('Shell.Application')
+            if minimize_only:
+                shell.MinimizeAll()
+            else:
+                shell.ToggleDesktop()
+        finally:
+            pythoncom.CoUninitialize()
+    except Exception as e:
+        _log_tray(f'reveal_workhub_desktop error: {e!r}')
 
 
 def stop_desktop_shell():
@@ -119,6 +148,15 @@ class WorkHubTrayApp:
             0, 0, self.hinst, None,
         )
         self._add_tray_icon()
+        try:
+            ctypes.windll.user32.RegisterHotKey(
+                self.hwnd,
+                ID_HOTKEY_WORKHUB,
+                win32con.MOD_CONTROL | win32con.MOD_ALT,
+                ord('W'),
+            )
+        except Exception as e:
+            _log_tray(f'RegisterHotKey Ctrl+Alt+W failed: {e!r}')
 
     def _load_icon(self):
         ico = server.WORKHUB_ICO
@@ -204,7 +242,7 @@ class WorkHubTrayApp:
 
     def _on_command(self, cmd_id: int):
         if cmd_id == ID_SHOW_DESKTOP_SHELL:
-            threading.Thread(target=start_desktop_shell, daemon=True).start()
+            threading.Thread(target=reveal_workhub_desktop, kwargs={'minimize_only': True}, daemon=True).start()
         elif cmd_id == ID_HIDE_DESKTOP_SHELL:
             threading.Thread(target=stop_desktop_shell, daemon=True).start()
         elif cmd_id == ID_OPEN_HOME:
@@ -237,6 +275,9 @@ class WorkHubTrayApp:
             elif lparam in (win32con.WM_RBUTTONUP, win32con.WM_CONTEXTMENU):
                 self._show_context_menu()
             return 0
+        if msg == win32con.WM_HOTKEY and wparam == ID_HOTKEY_WORKHUB:
+            threading.Thread(target=reveal_workhub_desktop, daemon=True).start()
+            return 0
         if msg == win32con.WM_COMMAND:
             cmd_id = win32api.LOWORD(wparam)
             self._on_command(cmd_id)
@@ -245,6 +286,10 @@ class WorkHubTrayApp:
             win32gui.DestroyWindow(hwnd)
             return 0
         if msg == win32con.WM_DESTROY:
+            try:
+                ctypes.windll.user32.UnregisterHotKey(hwnd, ID_HOTKEY_WORKHUB)
+            except Exception:
+                pass
             self._remove_tray_icon()
             threading.Thread(target=stop_desktop_shell, daemon=True).start()
             if self.servers:
