@@ -34,6 +34,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import cli_profiles
+
 if sys.stdout is None:
     sys.stdout = open(os.devnull, 'w', encoding='utf-8')
 if sys.stderr is None:
@@ -57,6 +59,9 @@ PORT = 9000
 SAG_EMBED_PORT = 24682
 URL = f'http://127.0.0.1:{PORT}'
 TOKEN = secrets.token_hex(16)
+BOOT_ID = secrets.token_hex(6)  # 每个服务进程唯一，前端据此判断是否已切到重启后的新进程
+RESTARTING = False  # 重启进行中：防重复触发，且托盘退出时保留桌面层
+_RESTART_LOCK = threading.Lock()
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000) if os.name == 'nt' else 0
 
 
@@ -114,11 +119,17 @@ def load_local_config() -> dict:
     try:
         data = json.loads(LOCAL_CONFIG_FILE.read_text(encoding='utf-8'))
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception as e:
+        print(f'local_config.json 解析失败，已回落默认配置：{e!r}', file=sys.stderr, flush=True)
         return {}
 
 
 LOCAL_CFG = load_local_config()
+
+
+def _cfg_list(key: str, default: list) -> list:
+    v = LOCAL_CFG.get(key)
+    return v if isinstance(v, list) and v else default
 
 # Static directory mounts loaded from optional local_config.json
 STATIC_MOUNTS = {
@@ -142,9 +153,12 @@ SERVICES = {
     },
 }
 for _sid, _spec in (LOCAL_CFG.get('services') or {}).items():
-    if isinstance(_spec, dict):
+    if isinstance(_spec, dict) and str(_spec.get('port', '')).isdigit():
         _merged = dict(_spec)
+        _merged['port'] = int(_merged['port'])
         _merged.setdefault('id', _sid)
+        _merged.setdefault('name', _sid)
+        _merged.setdefault('desc', '')
         _merged['check_path'] = _expand_placeholders(str(_merged.get('check_path') or ''))
         SERVICES[_sid] = _merged
 
@@ -197,7 +211,7 @@ _DEFAULT_ENTRIES = [
     },
 ]
 
-BUILTIN_ENTRIES = LOCAL_CFG.get('entries') if isinstance(LOCAL_CFG.get('entries'), list) and LOCAL_CFG.get('entries') else _DEFAULT_ENTRIES
+BUILTIN_ENTRIES = _cfg_list('entries', _DEFAULT_ENTRIES)
 
 _DEFAULT_SCENES = [
     {
@@ -246,7 +260,7 @@ _DEFAULT_SCENES = [
     },
 ]
 
-SCENES = LOCAL_CFG.get('scenes') if isinstance(LOCAL_CFG.get('scenes'), list) and LOCAL_CFG.get('scenes') else _DEFAULT_SCENES
+SCENES = _cfg_list('scenes', _DEFAULT_SCENES)
 
 _DEFAULT_WORKFLOWS = [
     {
@@ -259,9 +273,16 @@ _DEFAULT_WORKFLOWS = [
     },
 ]
 
-WORKFLOWS = LOCAL_CFG.get('workflows') if isinstance(LOCAL_CFG.get('workflows'), list) and LOCAL_CFG.get('workflows') else _DEFAULT_WORKFLOWS
+WORKFLOWS = _cfg_list('workflows', _DEFAULT_WORKFLOWS)
 
-SVC_LOCK = threading.Lock()
+# 按服务分锁：一个服务等端口（最长 12s）不再卡住其他服务的启停
+_SVC_LOCKS: dict[str, threading.Lock] = {}
+_SVC_LOCKS_GUARD = threading.Lock()
+
+
+def _svc_lock(svc_id: str) -> threading.Lock:
+    with _SVC_LOCKS_GUARD:
+        return _SVC_LOCKS.setdefault(svc_id, threading.Lock())
 
 
 def port_open(port: int) -> bool:
@@ -296,6 +317,49 @@ def _pid_listening_on(port: int):
         return None
 
 
+PYTHON_IMAGES = ('python.exe', 'pythonw.exe')
+
+
+def _pid_image(pid: int) -> str:
+    """PID 对应的 exe 文件名（小写）；进程不存在或无权查询返回空串。"""
+    if os.name != 'nt' or not pid:
+        return ''
+    k32 = ctypes.WinDLL('kernel32')
+    k32.OpenProcess.restype = ctypes.wintypes.HANDLE
+    k32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+    h = k32.OpenProcess(0x1000, False, int(pid))  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return ''
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        n = ctypes.wintypes.DWORD(len(buf))
+        if not k32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
+            return ''
+        return os.path.basename(buf.value).lower()
+    finally:
+        k32.CloseHandle(h)
+
+
+def kill_pid_if(pid, images) -> bool:
+    """仅当 PID 的映像名在 images 内才强杀：防 PID 文件过期 / 端口被别的程序占用时误杀无关进程。"""
+    if not pid or _pid_image(int(pid)) not in images:
+        return False
+    subprocess.run(['taskkill', '/PID', str(pid), '/F'], capture_output=True, timeout=10, creationflags=NO_WINDOW)
+    return True
+
+
+def _write_pid_file():
+    PID_FILE.write_text(str(os.getpid()), encoding='utf-8')
+
+
+def clear_pid_file():
+    try:
+        if PID_FILE.read_text(encoding='utf-8').strip() == str(os.getpid()):
+            PID_FILE.unlink()
+    except OSError:
+        pass
+
+
 def _wait_port(port: int, want_up: bool, timeout_sec: float = 12.0) -> bool:
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
@@ -309,11 +373,14 @@ def start_service(svc_id: str) -> dict:
     if svc_id not in SERVICES:
         raise ValueError(f'未知服务：{svc_id}')
     spec = SERVICES[svc_id]
-    with SVC_LOCK:
-        # Start dependencies first (e.g. sag_glm before sag_web)
-        for dep in spec.get('depends') or []:
+    # Start dependencies first (e.g. sag_glm before sag_web)
+    for dep in spec.get('depends') or []:
+        if dep not in SERVICES:
+            raise ValueError(f'{svc_id} 依赖的服务 {dep} 未定义')
+        with _svc_lock(dep):
             if not port_open(SERVICES[dep]['port']):
                 _start_single_unlocked(dep)
+    with _svc_lock(svc_id):
         if port_open(spec['port']):
             return {'id': svc_id, 'up': True, 'msg': f"{spec['name']} 已在运行"}
         ok = _start_single_unlocked(svc_id)
@@ -330,18 +397,24 @@ def _start_single_unlocked(svc_id: str) -> bool:
         raise ValueError(f'未找到服务入口文件：{check_path}')
 
     if spec.get('kind') == 'sag_web' or (svc_id == 'sag_web' and os.path.exists(SAG_EXE)):
+        if not os.path.exists(SAG_EXE):
+            raise ValueError(f'未找到 SAG 可执行文件：{SAG_EXE}')
         r = subprocess.run([SAG_EXE, 'service', 'status'], capture_output=True, timeout=8, creationflags=NO_WINDOW)
         if r.returncode != 0:
             _spawn_detached([SAG_EXE, 'service', 'serve'], cwd=os.path.dirname(SAG_EXE))
             time.sleep(1.5)
-        subprocess.run([SAG_EXE, 'api', 'web', 'start', '--host', '127.0.0.1'], capture_output=True, timeout=20, creationflags=NO_WINDOW)
+        r = subprocess.run([SAG_EXE, 'api', 'web', 'start', '--host', '127.0.0.1'], capture_output=True, timeout=20, creationflags=NO_WINDOW)
+        if r.returncode != 0:
+            print(f'sag api web start rc={r.returncode}: {r.stderr[-500:]!r}', file=sys.stderr, flush=True)
         return _wait_port(port, True, 10.0)
 
     extra = {'{PORT}': str(port)}
     pre_port = spec.get('pre_port_check')
     pre_cmd = spec.get('pre_cmd')
     if pre_cmd and (not pre_port or not port_open(int(pre_port))):
-        subprocess.run(_expand_placeholders(pre_cmd, extra), capture_output=True, timeout=30, creationflags=NO_WINDOW)
+        r = subprocess.run(_expand_placeholders(pre_cmd, extra), capture_output=True, timeout=30, creationflags=NO_WINDOW)
+        if r.returncode != 0:
+            print(f'{svc_id} pre_cmd rc={r.returncode}: {r.stderr[-500:]!r}', file=sys.stderr, flush=True)
 
     cmd = _expand_placeholders(spec.get('cmd') or [PYTHON_EXE, check_path], extra)
     cwd = _expand_placeholders(spec.get('cwd') or (os.path.dirname(check_path) if check_path else str(HERE)), extra)
@@ -358,7 +431,7 @@ def stop_service(svc_id: str) -> dict:
         raise ValueError(f'未知服务：{svc_id}')
     spec = SERVICES[svc_id]
     port = int(spec['port'])
-    with SVC_LOCK:
+    with _svc_lock(svc_id):
         stop_cmd = spec.get('stop_cmd')
         if stop_cmd:
             subprocess.run(_expand_placeholders(stop_cmd, {'{PORT}': str(port)}), capture_output=True, timeout=15, creationflags=NO_WINDOW)
@@ -366,16 +439,20 @@ def stop_service(svc_id: str) -> dict:
             subprocess.run([SAG_EXE, 'api', 'web', 'stop'], capture_output=True, timeout=15, creationflags=NO_WINDOW)
         else:
             pid = _pid_listening_on(port)
-            if pid:
-                subprocess.run(['taskkill', '/PID', str(pid), '/F'], capture_output=True, creationflags=NO_WINDOW)
+            exe = os.path.basename(str(_expand_placeholders((spec.get('cmd') or [PYTHON_EXE])[0]))).lower()
+            images = PYTHON_IMAGES if exe in PYTHON_IMAGES else (exe, exe + '.exe')
+            if pid and not kill_pid_if(pid, images):
+                return {'id': svc_id, 'up': True, 'msg': f"端口 {port} 被其他程序（{_pid_image(pid) or pid}）占用，未强杀"}
         closed = _wait_port(port, False, 8.0)
         return {'id': svc_id, 'up': not closed, 'msg': f"{spec['name']} {'已停止' if closed else '停止失败'}"}
 
 
+_PORT_POOL = concurrent.futures.ThreadPoolExecutor(8, thread_name_prefix='port-probe')  # 前端每 6s 轮询，复用线程
+
+
 def all_services_status():
     items = list(SERVICES.values())
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(items)) as ex:
-        ups = list(ex.map(lambda s: port_open(s['port']), items))
+    ups = list(_PORT_POOL.map(lambda s: port_open(s['port']), items))
     out = []
     for s, up in zip(items, ups):
         out.append({
@@ -399,10 +476,12 @@ def load_custom_entries():
         return []
 
 
+# 多线程 HTTP 下 prefs / 自定义入口都是 读-改-写，串行化防丢更新
+_FILE_LOCK = threading.RLock()
+
+
 def save_custom_entries(entries):
-    tmp = CUSTOM_FILE.with_suffix('.tmp')
-    tmp.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding='utf-8')
-    os.replace(tmp, CUSTOM_FILE)
+    cli_profiles._atomic_write_text(CUSTOM_FILE, json.dumps(entries, ensure_ascii=False, indent=2))
 
 
 _DEFAULT_PINNED_QUICK = [
@@ -410,11 +489,7 @@ _DEFAULT_PINNED_QUICK = [
     {'type': 'app', 'id': 'wechat'},
     {'type': 'entry', 'id': 'taskmirror'},
 ]
-DEFAULT_PINNED_QUICK = (
-    LOCAL_CFG.get('default_pinned_quick')
-    if isinstance(LOCAL_CFG.get('default_pinned_quick'), list) and LOCAL_CFG.get('default_pinned_quick')
-    else _DEFAULT_PINNED_QUICK
-)
+DEFAULT_PINNED_QUICK = _cfg_list('default_pinned_quick', _DEFAULT_PINNED_QUICK)
 
 
 def _normalize_pinned_quick(raw) -> list[dict]:
@@ -439,6 +514,10 @@ def _normalize_pinned_quick(raw) -> list[dict]:
     return out
 
 
+def _scene_ids() -> set:
+    return {'all'} | {s.get('id') for s in SCENES if isinstance(s, dict)}
+
+
 def load_prefs():
     default = {
         'theme': 'light',
@@ -450,11 +529,13 @@ def load_prefs():
     if not PREFS_FILE.is_file():
         return default
     try:
-        d = json.loads(PREFS_FILE.read_text(encoding='utf-8')) or {}
+        d = json.loads(PREFS_FILE.read_text(encoding='utf-8'))
     except Exception:
         return default
+    if not isinstance(d, dict):
+        return default
     scene = d.get('active_scene')
-    if scene not in ('all', 'work', 'study', 'play'):
+    if scene not in _scene_ids():
         scene = 'all'
     try:
         zoom = float(d.get('ui_zoom', 1.0))
@@ -472,12 +553,17 @@ def load_prefs():
 
 
 def save_prefs(patch):
+    with _FILE_LOCK:
+        return _save_prefs_unlocked(patch)
+
+
+def _save_prefs_unlocked(patch):
     cur = load_prefs()
     if patch.get('theme') in ('light', 'dark'):
         cur['theme'] = patch['theme']
     if 'sidebar_collapsed' in patch:
         cur['sidebar_collapsed'] = bool(patch['sidebar_collapsed'])
-    if patch.get('active_scene') in ('all', 'work', 'study', 'play'):
+    if patch.get('active_scene') in _scene_ids():
         cur['active_scene'] = patch['active_scene']
     if 'ui_zoom' in patch:
         try:
@@ -487,9 +573,7 @@ def save_prefs(patch):
             pass
     if 'pinned_quick' in patch:
         cur['pinned_quick'] = _normalize_pinned_quick(patch['pinned_quick'])
-    tmp = PREFS_FILE.with_suffix('.tmp')
-    tmp.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding='utf-8')
-    os.replace(tmp, PREFS_FILE)
+    cli_profiles._atomic_write_text(PREFS_FILE, json.dumps(cur, ensure_ascii=False, indent=2))
     return cur
 
 
@@ -518,28 +602,32 @@ def set_autostart_enabled(enabled: bool) -> bool:
         sc.Description = 'WorkHub 个人工作台后台托盘'
         sc.Save()
     except Exception:
+        # 路径走环境变量传入、不拼进脚本：路径里有 " $ ` 也不会被 PowerShell 解释执行
         ps = (
-            f'$ws = New-Object -ComObject WScript.Shell; '
-            f'$sc = $ws.CreateShortcut("{STARTUP_LNK}"); '
-            f'$sc.TargetPath = "{PYTHONW_EXE}"; '
-            f'$sc.Arguments = \'"{tray_script}"\'; '
-            f'$sc.WorkingDirectory = "{HERE}"; '
-            + (f'$sc.IconLocation = "{ico_path}"; ' if ico_path else '')
-            + '$sc.Description = "WorkHub 个人工作台后台托盘"; $sc.Save()'
+            '$ws = New-Object -ComObject WScript.Shell; '
+            '$sc = $ws.CreateShortcut($env:WH_LNK); '
+            '$sc.TargetPath = $env:WH_EXE; '
+            '$sc.Arguments = \'"\' + $env:WH_TRAY + \'"\'; '
+            '$sc.WorkingDirectory = $env:WH_HERE; '
+            'if ($env:WH_ICO) { $sc.IconLocation = $env:WH_ICO }; '
+            '$sc.Description = "WorkHub 个人工作台后台托盘"; $sc.Save()'
         )
+        env = dict(os.environ, WH_LNK=str(STARTUP_LNK), WH_EXE=PYTHONW_EXE, WH_TRAY=tray_script,
+                   WH_HERE=str(HERE), WH_ICO=ico_path)
         subprocess.run(
             ['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps],
-            check=True, capture_output=True, creationflags=NO_WINDOW,
+            check=True, capture_output=True, creationflags=NO_WINDOW, env=env, timeout=30,
         )
     return get_autostart_enabled()
 
 
 _SEELEN_PFN_CACHE: str | None = None
+_SEELEN_MISS_AT = 0.0
 
 
 def _get_seelen_pfn() -> str:
-    global _SEELEN_PFN_CACHE
-    if _SEELEN_PFN_CACHE is not None:
+    global _SEELEN_PFN_CACHE, _SEELEN_MISS_AT
+    if _SEELEN_PFN_CACHE or (_SEELEN_PFN_CACHE == '' and time.time() - _SEELEN_MISS_AT < 300):
         return _SEELEN_PFN_CACHE
     pkg_dir = Path(os.environ.get('LOCALAPPDATA', '')) / 'Packages'
     if pkg_dir.is_dir():
@@ -564,7 +652,7 @@ def _get_seelen_pfn() -> str:
             return pfn
     except Exception:
         pass
-    _SEELEN_PFN_CACHE = ''
+    _SEELEN_PFN_CACHE, _SEELEN_MISS_AT = '', time.time()
     return ''
 
 
@@ -589,13 +677,16 @@ def _pids_by_exe(exe_name: str) -> set[int]:
         return set()
     target = exe_name.lower()
     pids: set[int] = set()
-    snap = ctypes.windll.kernel32.CreateToolhelp32Snapshot(0x00000002, 0)
-    if snap in (0, -1, ctypes.c_void_p(-1).value):
+    k32 = ctypes.WinDLL('kernel32')  # 独立实例声明 64 位 HANDLE 签名，不影响全局 windll
+    k32.CreateToolhelp32Snapshot.restype = ctypes.wintypes.HANDLE
+    k32.Process32FirstW.argtypes = k32.Process32NextW.argtypes = [ctypes.wintypes.HANDLE, ctypes.c_void_p]
+    k32.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+    snap = k32.CreateToolhelp32Snapshot(0x00000002, 0)
+    if snap in (None, 0, -1, ctypes.c_void_p(-1).value):
         return pids
     try:
         pe = _PROCESSENTRY32W()
         pe.dwSize = ctypes.sizeof(_PROCESSENTRY32W)
-        k32 = ctypes.windll.kernel32
         if not k32.Process32FirstW(snap, ctypes.byref(pe)):
             return pids
         while True:
@@ -607,7 +698,7 @@ def _pids_by_exe(exe_name: str) -> set[int]:
     except Exception:
         return pids
     finally:
-        ctypes.windll.kernel32.CloseHandle(snap)
+        k32.CloseHandle(snap)
 
 
 def _seelen_running() -> bool:
@@ -765,6 +856,9 @@ def _resolve_local_app(spec: dict):
     if spec.get('kind') == 'msix' and spec['id'] == 'seelen_ui':
         pfn = _get_seelen_pfn()
         return pfn if pfn else None
+    if spec.get('aumid'):  # 商店（MSIX）应用：没有普通快捷方式，按包目录判断是否已安装
+        pfn = spec['aumid'].split('!')[0]
+        return spec['aumid'] if (Path(os.environ.get('LOCALAPPDATA', '')) / 'Packages' / pfn).is_dir() else None
     for p in spec.get('paths') or []:
         if os.path.exists(p):
             return p
@@ -789,6 +883,10 @@ def detect_local_apps() -> list[dict]:
 
 
 def launch_local_app(app_id: str) -> str:
+    if app_id == 'taskmgr':  # 首页「本机性能」卡片；系统程序，不进本机软件列表
+        if not _wake_running_app_window('Taskmgr.exe'):
+            os.startfile('taskmgr.exe')  # ShellExecute 处理其自动提权
+        return '已打开任务管理器'
     spec = next((s for s in LOCAL_APP_SPECS if s['id'] == app_id), None)
     if not spec:
         raise ValueError(f'未知本机应用：{app_id}')
@@ -798,6 +896,11 @@ def launch_local_app(app_id: str) -> str:
     if spec.get('kind') == 'msix' and app_id == 'seelen_ui':
         subprocess.Popen(['explorer.exe', f'shell:AppsFolder\\{resolved}!App'], close_fds=True)
         return f'已拉起 {spec["name"]}'
+    if spec.get('aumid'):
+        if spec.get('exe') and _wake_running_app_window(spec['exe']):
+            return f'已唤起 {spec["name"]}'
+        subprocess.Popen(['explorer.exe', 'shell:AppsFolder\\' + resolved], close_fds=True)
+        return f'已启动 {spec["name"]}'
     if spec.get('kind') == 'bat':
         _spawn_detached(['cmd.exe', '/c', resolved], cwd=os.path.dirname(resolved))
         return f'已启动 {spec["name"]}'
@@ -877,8 +980,15 @@ def _find_desktop_defview() -> int:
     return found[0]
 
 
+_ICONS_LOCK = threading.Lock()
+
+
 def set_desktop_icons_hidden(hidden: bool) -> bool:
-    want = bool(hidden)
+    with _ICONS_LOCK:  # 0x7402 是「切换」不是「设为」，并发两次会互相抵消
+        return _set_desktop_icons_hidden_unlocked(bool(hidden))
+
+
+def _set_desktop_icons_hidden_unlocked(want: bool) -> bool:
     if get_desktop_icons_hidden() == want:
         return want
     hwnd = _find_desktop_defview()
@@ -889,8 +999,23 @@ def set_desktop_icons_hidden(hidden: bool) -> bool:
     return get_desktop_icons_hidden()
 
 
-USER_DESKTOP = Path(os.path.expandvars(r'%USERPROFILE%\Desktop'))
+USER_DESKTOP = Path.home() / 'Desktop'
 PUBLIC_DESKTOP = Path(os.environ.get('PUBLIC', r'C:\Users\Public')) / 'Desktop'
+USER_START_MENU = Path(os.environ.get('APPDATA', '')) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs'
+PUBLIC_START_MENU = Path(os.environ.get('PROGRAMDATA', r'C:\ProgramData')) / 'Microsoft' / 'Windows' / 'Start Menu' / 'Programs'
+
+_START_MENU_SKIP_DIRS = frozenset({
+    'startup', '启动', 'accessibility', 'administrative tools',
+    'windows administrative tools', 'maintenance', 'system tools', 'windows system',
+})
+_START_MENU_SKIP_RE = re.compile(
+    r'(?:^|\b|_|-)(?:uninstall|uninst|remove|readme|read me|help|manual|documentation|docs|'
+    r'website|web site|homepage|license|licence|changelog|release notes|faq|example scripts|'
+    r'edit .* config|updater|repair|modify|command prompt|developer powershell|'
+    r'developer command|x64 native|x86 native|cross tools)(?:\b|_|-|$)|'
+    r'卸载|帮助|说明|文档|自述|官网|主页|更新日志|使用手册|许可',
+    re.I,
+)
 
 
 def _classify_desktop_app(name: str, folder_name: str) -> str:
@@ -905,7 +1030,11 @@ def _classify_desktop_app(name: str, folder_name: str) -> str:
         return '游戏与娱乐'
     if any(k in low for k in ('微信', 'qq', 'yy', '企业微信', '腾讯会议', '腾讯视频', '音乐', '淘宝', '有道')):
         return '沟通与影音'
-    if any(k in low for k in ('cherry', 'icue', 'logitech', 'cpu-z', 'afterburner', 'g-menu', 'display widget', 'ultraiso', 'win32disk', 'snipaste', '迅雷')):
+    if any(k in low for k in (
+        'cherry', 'icue', 'logitech', 'cpu-z', 'afterburner', 'g-menu', 'display widget',
+        'ultraiso', 'win32disk', 'snipaste', '迅雷', 'powertoys', 'everything', '7-zip',
+        'bandizip', 'clash', 'nvidia', 'obs', 'utools',
+    )):
         return '硬件与工具'
     return '工作与开发'
 
@@ -931,6 +1060,14 @@ def _is_broken_url_shortcut(fp: Path) -> bool:
             if len(target) >= 3 and target[1:3] in (':\\', ':/') and target.lower().endswith('.exe') and not os.path.exists(target):
                 return True
     return False
+
+
+def _safe_iterdir(p: Path) -> list[Path]:
+    """无权限/被占用的目录跳过，别让一个子目录拖垮整个桌面扫描。"""
+    try:
+        return list(p.iterdir())
+    except OSError:
+        return []
 
 
 def scan_desktop_items() -> dict:
@@ -970,11 +1107,11 @@ def scan_desktop_items() -> dict:
                 pass
 
     if USER_DESKTOP.is_dir():
-        for entry in sorted(USER_DESKTOP.iterdir(), key=lambda x: x.name.lower()):
+        for entry in sorted(_safe_iterdir(USER_DESKTOP), key=lambda x: x.name.lower()):
             if entry.name.lower() == 'desktop.ini':
                 continue
             if entry.is_dir():
-                children = [c for c in entry.iterdir() if c.name.lower() != 'desktop.ini']
+                children = [c for c in _safe_iterdir(entry) if c.name.lower() != 'desktop.ini']
                 folders.append({
                     'name': entry.name,
                     'path': str(entry),
@@ -987,9 +1124,40 @@ def scan_desktop_items() -> dict:
                 _handle_file(entry, '', False)
 
     if PUBLIC_DESKTOP.is_dir():
-        for entry in sorted(PUBLIC_DESKTOP.iterdir(), key=lambda x: x.name.lower()):
+        for entry in sorted(_safe_iterdir(PUBLIC_DESKTOP), key=lambda x: x.name.lower()):
             if entry.is_file():
                 _handle_file(entry, '', True)
+
+    def _walk_start_menu(dir_path: Path):
+        for entry in sorted(_safe_iterdir(dir_path), key=lambda x: x.name.lower()):
+            if entry.is_dir():
+                if entry.name.lower() in _START_MENU_SKIP_DIRS:
+                    continue
+                _walk_start_menu(entry)
+            elif entry.is_file():
+                if entry.name.lower() == 'desktop.ini' or entry.name.startswith('.'):
+                    continue
+                ext = entry.suffix.lower()
+                if ext not in ('.lnk', '.url'):
+                    continue
+                if ext == '.url' and _is_broken_url_shortcut(entry):
+                    continue
+                stem = entry.stem.strip()
+                if not stem or _START_MENU_SKIP_RE.search(stem):
+                    continue
+                key = stem.lower()
+                if key not in apps_map:
+                    apps_map[key] = {
+                        'name': stem,
+                        'ext': ext,
+                        'category': _classify_desktop_app(stem, '开始菜单'),
+                        'folder': '开始菜单',
+                        'path': str(entry),
+                    }
+
+    for sm_root in (USER_START_MENU, PUBLIC_START_MENU):
+        if sm_root.is_dir():
+            _walk_start_menu(sm_root)
 
     files.sort(key=lambda x: x['mtime'], reverse=True)
     apps = sorted(apps_map.values(), key=lambda x: (x['category'], x['name'].lower()))
@@ -1001,9 +1169,9 @@ def _desktop_path_allowed(target_path: str) -> Path:
     if not raw:
         raise ValueError('路径不能为空')
     p = Path(raw).resolve()
-    roots = [d.resolve() for d in (USER_DESKTOP, PUBLIC_DESKTOP) if d.exists()]
+    roots = [d.resolve() for d in (USER_DESKTOP, PUBLIC_DESKTOP, USER_START_MENU, PUBLIC_START_MENU) if d.exists()]
     if not any(p == r or r in p.parents for r in roots):
-        raise ValueError('仅允许访问桌面目录内的项目')
+        raise ValueError('仅允许访问桌面或开始菜单目录内的项目')
     if not p.exists():
         raise ValueError(f'文件或文件夹不存在：{p.name}')
     return p
@@ -1256,7 +1424,7 @@ def extract_desktop_icon(target_path: str) -> tuple[bytes, str] | None:
 def open_desktop_item(target_path: str, reveal: bool = False) -> str:
     p = _desktop_path_allowed(target_path)
     if reveal:
-        subprocess.Popen(['explorer.exe', f'/select,{p}'], close_fds=True)
+        subprocess.Popen(f'explorer.exe /select,"{p}"', close_fds=True)  # 整串传：带逗号的文件名要包引号，列表传参会被二次转义
         return f'已在资源管理器定位 {p.name}'
     os.startfile(str(p))
     return f'已打开 {p.name}'
@@ -1322,14 +1490,14 @@ def _find_steam_cover_path(appid: str, roots: list[Path] | None = None) -> Path 
             continue
         sub = lc / appid
         if sub.is_dir():
-            files = [p for p in sub.rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg', '.jpeg', '.png') and p.stat().st_size > 1500]
+            sized = [(p, p.stat().st_size) for p in sub.rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg', '.jpeg', '.png')]
+            files = [(p, sz) for p, sz in sized if sz > 1500]
             if files:
-                by_name = {p.name.lower(): p for p in files}
+                by_name = {p.name.lower(): p for p, _ in files}
                 for pname in prefer_names:
                     if pname in by_name:
                         return by_name[pname]
-                files.sort(key=lambda x: x.stat().st_size, reverse=True)
-                return files[0]
+                return max(files, key=lambda x: x[1])[0]
         legacy = lc / f'{appid}_header.jpg'
         if legacy.is_file():
             return legacy
@@ -1552,6 +1720,103 @@ def collect_telemetry() -> dict:
         return dict(payload)
 
 
+
+FZ_DIR = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Microsoft', 'PowerToys', 'FancyZones')
+
+
+def _fz_secondary_layout(n: int):
+    """副屏分区以 PowerToys FancyZones 为准：找应用中的「单列 n 行」自定义网格，返回 (全部自定义布局, 该布局)；没有就 (None, None)。"""
+    # ponytail: 按“单列 n 行”认副屏布局，主屏也设同形布局时会混淆，需要时再按 monitor 名匹配
+    try:
+        data = json.load(open(os.path.join(FZ_DIR, 'custom-layouts.json'), encoding='utf-8'))
+        customs = {c['uuid']: c for c in data['custom-layouts']}
+        for a in json.load(open(os.path.join(FZ_DIR, 'applied-layouts.json'), encoding='utf-8'))['applied-layouts']:
+            c = customs.get(a['applied-layout'].get('uuid'))
+            info = (c or {}).get('info') or {}
+            if info.get('columns') == 1 and len(info.get('rows-percentage') or []) == n:
+                return data, c
+    except Exception:
+        pass
+    return None, None
+
+
+def fancyzones_rows(n: int):
+    _, c = _fz_secondary_layout(n)
+    return [r / 100 for r in c['info']['rows-percentage']] if c else None
+
+
+def set_fancyzones_rows(ratios) -> bool:
+    """把副屏拖动后的比例写回 FancyZones（它监听文件变化，已吸附窗口跟着变）。"""
+    data, c = _fz_secondary_layout(len(ratios))
+    if not c:
+        return False
+    old_rows = list(c['info']['rows-percentage'])
+    rows = [max(1, round(float(r) * 100)) for r in ratios]
+    rows[-1] = 10000 - sum(rows[:-1])  # FancyZones 要求总和正好 10000
+    c['info']['rows-percentage'] = rows
+    tmp = os.path.join(FZ_DIR, 'custom-layouts.json.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    os.replace(tmp, os.path.join(FZ_DIR, 'custom-layouts.json'))
+    _move_zone_windows(old_rows, rows)
+    threading.Thread(target=_restart_powertoys, daemon=True).start()
+    return True
+
+
+def _restart_powertoys() -> None:
+    """FancyZones 运行中不重载 custom-layouts.json，重启 PowerToys 让新分区生效（约 3 秒，期间拖窗口不吸附）。"""
+    # ponytail: 整个 PowerToys 重启，别的模块也会闪断；找到 FancyZones 的重载消息后改为只通知它
+    exe = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'PowerToys', 'PowerToys.exe')
+    if not os.path.isfile(exe):
+        return
+    subprocess.run(['taskkill', '/F', '/IM', 'PowerToys.exe', '/IM', 'PowerToys.FancyZones.exe'],
+                   capture_output=True, creationflags=0x08000000)
+    time.sleep(1)
+    subprocess.Popen([exe], creationflags=0x08000000, close_fds=True)
+
+
+def _zone_bounds(top: int, height: int, rows) -> list:
+    out, acc = [], 0
+    for r in rows:
+        out.append((top + round(height * acc / 10000), top + round(height * (acc + r) / 10000)))
+        acc += r
+    return out
+
+
+def _move_zone_windows(old_rows, new_rows) -> None:
+    """FancyZones 运行中不重载布局文件：把贴在旧分区上的窗口挪到新分区（保持窗口与分区的边框差）。"""
+    u32 = ctypes.windll.user32
+    W = ctypes.wintypes
+    u32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))  # 物理像素坐标，副屏与主屏 DPI 不同
+    host = u32.FindWindowW(None, 'WorkHubDesktopShell2')  # 副屏桌面层 = 副屏工作区
+    if not host:
+        return
+    wa = W.RECT()
+    u32.GetWindowRect(host, ctypes.byref(wa))
+    old_z = _zone_bounds(wa.top, wa.bottom - wa.top, old_rows)
+    new_z = _zone_bounds(wa.top, wa.bottom - wa.top, new_rows)
+    tol = 16  # 窗口外框（DWM 隐形边框）与分区的误差
+    moves = []
+
+    def cb(hwnd, _):
+        if hwnd == host or not u32.IsWindowVisible(hwnd) or u32.IsIconic(hwnd):
+            return True
+        r = W.RECT()
+        u32.GetWindowRect(hwnd, ctypes.byref(r))
+        if abs(r.left - wa.left) > tol or abs(r.right - wa.right) > tol:
+            return True
+        for (ot, ob), (nt, nb) in zip(old_z, new_z):
+            if abs(r.top - ot) <= tol and abs(r.bottom - ob) <= tol:
+                moves.append((hwnd, r.left, nt + (r.top - ot), r.right - r.left, (nb + (r.bottom - ob)) - (nt + (r.top - ot))))
+                break
+        return True
+
+    proc = ctypes.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)(cb)
+    u32.EnumWindows(proc, 0)
+    for hwnd, x, y, w, h in moves:
+        u32.SetWindowPos(hwnd, None, x, y, w, h, 0x0014)  # SWP_NOZORDER | SWP_NOACTIVATE
+
+
 def workspace_payload():
     svcs = all_services_status()
     svc_map = {s['id']: s for s in svcs}
@@ -1575,16 +1840,26 @@ def workspace_payload():
         'services': svcs,
         'workflows': WORKFLOWS,
         'scenes': SCENES,
+        'boot_id': BOOT_ID,
         'active_scene': prefs.get('active_scene', 'all'),
         'local_apps': detect_local_apps(),
         'desktop_icons_hidden': get_desktop_icons_hidden(),
         'prefs': prefs,
         'autostart': get_autostart_enabled(),
+        'secondary': LOCAL_CFG.get('secondary') or {'enabled': False, 'panes': []},
     }
 
 
 def render_html() -> bytes:
-    return PAGE.read_text(encoding='utf-8').replace('__TOKEN__', TOKEN).encode('utf-8')
+    # 首屏直接按偏好渲染主题/缩放，避免刷新时先画亮色、等 /api/workspace 回来再切暗色的闪白
+    prefs = load_prefs()
+    theme = 'dark' if prefs.get('theme') == 'dark' else 'light'
+    try:
+        zoom = float(prefs.get('ui_zoom') or 1)
+    except (TypeError, ValueError):
+        zoom = 1.0
+    html_tag = f'<html lang="zh-CN" data-theme="{theme}"' + (f' style="zoom: {zoom:g}"' if zoom != 1 else '')
+    return PAGE.read_text(encoding='utf-8').replace('<html lang="zh-CN" data-theme="light"', html_tag, 1).replace('__TOKEN__', TOKEN).replace('__BOOT_ID__', BOOT_ID).encode('utf-8')
 
 
 def serve_mounted_file(handler: BaseHTTPRequestHandler, mount_name: str, rel_path: str):
@@ -1621,11 +1896,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def reply(self, code: int, data, ctype: str = 'application/json'):
+    def reply(self, code: int, data, ctype: str = 'application/json', cache: str = 'no-store'):
         body = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(code)
-        self.send_header('Content-Type', ctype + '; charset=utf-8')
-        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Type', ctype if ctype.startswith('image/') else ctype + '; charset=utf-8')
+        self.send_header('Cache-Control', cache)
         self.send_header('Content-Length', str(len(body)))
         try:
             self.end_headers()
@@ -1636,19 +1911,39 @@ class Handler(BaseHTTPRequestHandler):
     def trusted(self, mutating: bool) -> bool:
         if self.headers.get('Host') not in (f'127.0.0.1:{PORT}', f'localhost:{PORT}'):
             return False
-        return not mutating or self.headers.get('X-Token') == TOKEN
+        return not mutating or secrets.compare_digest(self.headers.get('X-Token') or '', TOKEN)
 
     def do_GET(self):
+        try:
+            self._do_get()
+        except Exception as e:  # 与 do_POST 一致兜底：别让前端拿到裸断连接
+            self.reply(500, {'error': str(e)})
+
+    def _do_get(self):
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
         if not self.trusted(False):
             return self.reply(403, {'error': 'rejected'})
+        # 挂载的本地静态站点放到 localhost 源、工作台本体留在 127.0.0.1 源：两者跨源，
+        # 挂载页里的脚本就读不到主页面内联的 TOKEN（否则同源 fetch('/') 即可拿 TOKEN 调全部写接口）
+        on_mount_origin = self.headers.get('Host') == f'localhost:{PORT}'
+        if path.startswith('/mount/') != on_mount_origin:
+            self.send_response(302)
+            self.send_header('Location', f"http://{'localhost' if not on_mount_origin else '127.0.0.1'}:{PORT}{self.path}")
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
         if path in ('/', '/index.html'):
             return self.reply(200, render_html(), 'text/html')
         if path == '/favicon.png' and FAVICON_PNG.is_file():
             return self.reply(200, FAVICON_PNG.read_bytes(), 'image/png')
         if path == '/workhub.ico' and WORKHUB_ICO.is_file():
             return self.reply(200, WORKHUB_ICO.read_bytes(), 'image/x-icon')
+        if path == '/api/screen2/layout':
+            sec = LOCAL_CFG.get('secondary') or {}
+            return self.reply(200, {'ratios': fancyzones_rows(len(sec.get('panes') or []))})
+        if path == '/api/boot':
+            return self.reply(200, {'boot_id': BOOT_ID})
         if path == '/api/workspace':
             return self.reply(200, workspace_payload())
         if path == '/api/telemetry':
@@ -1659,8 +1954,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, scan_desktop_items())
         if path == '/api/arcade/games':
             qs = urllib.parse.parse_qs(parsed.query)
-            force = (qs.get('refresh') or ['0'])[0] in ('1', 'true', 'yes')
+            # 全量重扫有磁盘开销：要求 X-Token，防外部网页 <img src=...?refresh=1> 反复触发
+            force = (qs.get('refresh') or ['0'])[0] in ('1', 'true', 'yes') and self.trusted(True)
             return self.reply(200, scan_steam_games(force=force))
+        if path == '/api/cli/profiles':
+            return self.reply(200, cli_profiles.get_state())
+        if path == '/api/cli/profiles/models':
+            if not self.trusted(True):  # 会带着 API Key 对外发请求
+                return self.reply(403, {'error': 'rejected'})
+            pid = (urllib.parse.parse_qs(parsed.query).get('id') or [''])[0]
+            try:
+                return self.reply(200, cli_profiles.list_models(pid))
+            except ValueError as e:
+                return self.reply(400, {'error': str(e)})
         if path == '/api/arcade/steam-cover':
             qs = urllib.parse.parse_qs(parsed.query)
             appid = (qs.get('appid') or [''])[0].strip()
@@ -1669,18 +1975,8 @@ class Handler(BaseHTTPRequestHandler):
             cp = _find_steam_cover_path(appid)
             if not cp or not cp.is_file():
                 return self.reply(404, {'error': 'cover not found'})
-            data = cp.read_bytes()
             mime = 'image/png' if cp.suffix.lower() == '.png' else 'image/jpeg'
-            self.send_response(200)
-            self.send_header('Content-Type', mime)
-            self.send_header('Cache-Control', 'public, max-age=86400')
-            self.send_header('Content-Length', str(len(data)))
-            try:
-                self.end_headers()
-                self.wfile.write(data)
-            except OSError:
-                pass
-            return
+            return self.reply(200, cp.read_bytes(), mime, 'public, max-age=86400')
         if path == '/api/desktop/icon':
             qs = urllib.parse.parse_qs(parsed.query)
             target = (qs.get('path') or [''])[0]
@@ -1693,16 +1989,7 @@ class Handler(BaseHTTPRequestHandler):
             if not res:
                 return self.reply(404, {'error': 'icon not found'})
             data, mime = res
-            self.send_response(200)
-            self.send_header('Content-Type', mime)
-            self.send_header('Cache-Control', 'public, max-age=86400')
-            self.send_header('Content-Length', str(len(data)))
-            try:
-                self.end_headers()
-                self.wfile.write(data)
-            except OSError:
-                pass
-            return
+            return self.reply(200, data, mime, 'public, max-age=86400')
         if path.startswith('/mount/'):
             rest = path[len('/mount/'):]
             parts = rest.split('/', 1)
@@ -1715,12 +2002,18 @@ class Handler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         if not self.trusted(True):
             return self.reply(403, {'error': 'rejected'})
-        raw = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        length = self.headers.get('Content-Length') or '0'
+        if not length.isdigit() or int(length) > 1 << 20:
+            return self.reply(400, {'error': 'invalid Content-Length'})
         try:
-            body = json.loads(raw or b'{}') or {}
+            body = json.loads(self.rfile.read(int(length)) or b'{}') or {}
         except ValueError:
             return self.reply(400, {'error': 'invalid JSON'})
+        if not isinstance(body, dict):
+            return self.reply(400, {'error': 'JSON body must be an object'})
         try:
+            if path == '/api/screen2/layout':
+                return self.reply(200, {'ok': set_fancyzones_rows(body.get('ratios') or [])})
             if path == '/api/service/start':
                 res = start_service(str(body.get('id') or ''))
                 return self.reply(200, {'result': res, 'workspace': workspace_payload()})
@@ -1752,19 +2045,20 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('名称和网址不能为空')
                 if not (url.startswith('http://') or url.startswith('https://') or url.startswith('/')):
                     url = 'http://' + url
-                customs = load_custom_entries()
                 cid = 'custom-' + secrets.token_hex(4)
-                customs.append({
-                    'id': cid, 'space': space, 'sub_group': sub_group,
-                    'group': group, 'name': name, 'subtitle': subtitle,
-                    'url': url, 'service': None, 'icon': 'link', 'keywords': f'{name} {space} {sub_group} {url}',
-                })
-                save_custom_entries(customs)
+                with _FILE_LOCK:
+                    customs = load_custom_entries()
+                    customs.append({
+                        'id': cid, 'space': space, 'sub_group': sub_group,
+                        'group': group, 'name': name, 'subtitle': subtitle,
+                        'url': url, 'service': None, 'icon': 'link', 'keywords': f'{name} {space} {sub_group} {url}',
+                    })
+                    save_custom_entries(customs)
                 return self.reply(200, {'id': cid, 'workspace': workspace_payload()})
             if path == '/api/entries/remove':
                 cid = str(body.get('id') or '')
-                customs = [c for c in load_custom_entries() if c.get('id') != cid]
-                save_custom_entries(customs)
+                with _FILE_LOCK:
+                    save_custom_entries([c for c in load_custom_entries() if c.get('id') != cid])
                 return self.reply(200, {'workspace': workspace_payload()})
             if path == '/api/prefs':
                 return self.reply(200, save_prefs(body))
@@ -1790,11 +2084,55 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/autostart':
                 enabled = set_autostart_enabled(bool(body.get('enabled')))
                 return self.reply(200, {'autostart': enabled, 'workspace': workspace_payload()})
+            if path == '/api/cli/profiles/save':
+                return self.reply(200, cli_profiles.save_profile(body))
+            if path == '/api/cli/profiles/delete':
+                return self.reply(200, cli_profiles.delete_profile(str(body.get('id') or '')))
+            if path == '/api/cli/profiles/apply':
+                return self.reply(200, cli_profiles.apply_profile(str(body.get('id') or '')))
+            if path == '/api/cli/profiles/test':
+                return self.reply(200, cli_profiles.test_profile(str(body.get('id') or '')))
+            if path == '/api/cli/profiles/reveal':
+                return self.reply(200, cli_profiles.reveal_key(str(body.get('id') or '')))
+            if path == '/api/workhub/restart':
+                return self.reply(200, restart_workhub())
             return self.reply(404, {'error': 'not found'})
         except ValueError as e:
             return self.reply(400, {'error': str(e)})
         except Exception as e:
             return self.reply(500, {'error': str(e)})
+
+
+def restart_workhub():
+    """极速重启：只换 Python 服务 + 托盘进程，桌面层 WebView2 保留，页面检测到新 BOOT_ID 后自刷新。"""
+    global RESTARTING
+    with _RESTART_LOCK:
+        if RESTARTING:
+            return {'ok': True, 'msg': '重启已在进行中…'}
+        RESTARTING = True
+    # 先拉起新进程（与旧进程退出并行加载），它会等本进程退出后再绑定端口；
+    # 走 _spawn_detached 以脱离父进程 Job，否则父进程退出时新进程可能被一并结束。
+    # 拉起失败就别退出旧进程，否则 WorkHub 整体下线
+    try:
+        _spawn_detached([PYTHONW_EXE, str(HERE / 'tray.py'), '--restart', f'--pid={os.getpid()}'], cwd=str(HERE))
+    except Exception as e:
+        RESTARTING = False
+        raise RuntimeError(f'拉起新进程失败，已取消重启：{e}') from e
+
+    def _do_restart():
+        time.sleep(0.08)  # 让 HTTP 响应先发出去
+        try:
+            tray_hwnd = ctypes.windll.user32.FindWindowW('WorkHubTrayWindowClass', 'WorkHubTrayHost')
+            if tray_hwnd:
+                ctypes.windll.user32.PostMessageW(tray_hwnd, 0x0010, 0, 0)
+            else:
+                time.sleep(0.1)
+                os._exit(0)
+        except Exception:
+            pass
+
+    threading.Thread(target=_do_restart, daemon=True).start()
+    return {'ok': True, 'msg': '正在重启 WorkHub 服务…'}
 
 
 def open_app_window(query: str = ''):
@@ -1831,14 +2169,36 @@ def stop_server():
             pid = int(PID_FILE.read_text().strip())
         except Exception:
             pass
-    if not pid:
+    if not pid or _pid_image(pid) not in PYTHON_IMAGES:  # PID 文件过期（PID 已被复用）就按端口反查
         pid = _pid_listening_on(PORT)
-    if pid:
-        subprocess.run(['taskkill', '/PID', str(pid), '/F'], capture_output=True, creationflags=NO_WINDOW)
+    kill_pid_if(pid, PYTHON_IMAGES)
     if _wait_port(PORT, False, 8.0):
         print('WorkHub stopped')
     else:
         sys.exit(f'Port {PORT} still active')
+
+
+class WorkHubHTTPServer(ThreadingHTTPServer):
+    # Windows 上 SO_REUSEADDR 允许新旧两个进程同时监听同一端口（请求会落到旧进程、拿到旧 TOKEN），
+    # 改用 SO_EXCLUSIVEADDRUSE：旧进程未释放时新进程绑定直接失败，释放后（含 TIME_WAIT）可立即重绑
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if os.name == 'nt':
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+SAG_CODE_JS = '/__workhub_sag_code.js'
+
+
+def _sag_web_code() -> str:
+    # 访问码每次 `sag api web start` 都会重新生成，网页存的旧码随之失效 → 每次都弹输入框；这里现取现填
+    try:
+        r = subprocess.run([SAG_EXE, 'api', 'web', 'code'], capture_output=True, timeout=8, creationflags=NO_WINDOW)
+        return r.stdout.decode('utf-8', 'ignore').strip() if r.returncode == 0 else ''
+    except Exception:
+        return ''
 
 
 class SagEmbedProxyHandler(BaseHTTPRequestHandler):
@@ -1849,6 +2209,19 @@ class SagEmbedProxyHandler(BaseHTTPRequestHandler):
         pass
 
     def _forward(self):
+        # 与 9000 同款 Host 白名单：否则 DNS rebinding 的网页可借本代理（它会改写 Host）读 SAG 里的本地文档
+        if self.headers.get('Host') not in (f'127.0.0.1:{SAG_EMBED_PORT}', f'localhost:{SAG_EMBED_PORT}'):
+            self.send_error(403)
+            return
+        if self.path == SAG_CODE_JS:  # 只经本 loopback 代理（Host 白名单已挡 DNS rebinding）下发，同源脚本才读得到
+            js = f'try{{localStorage.setItem("sag.web.code",{json.dumps(_sag_web_code())})}}catch(e){{}}'.encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/javascript; charset=utf-8')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Content-Length', str(len(js)))
+            self.end_headers()
+            self.wfile.write(js)
+            return
         length = int(self.headers.get('Content-Length') or 0)
         body = self.rfile.read(length) if length > 0 else None
         fwd_headers = {}
@@ -1863,13 +2236,15 @@ class SagEmbedProxyHandler(BaseHTTPRequestHandler):
         fwd_headers['Connection'] = 'close'
 
         conn = http.client.HTTPConnection('127.0.0.1', 24681, timeout=180)
+        headers_sent = False
         try:
             conn.request(self.command, self.path, body=body, headers=fwd_headers)
             resp = conn.getresponse()
             self.send_response(resp.status, resp.reason)
             is_sse = 'text/event-stream' in (resp.getheader('Content-Type') or '').lower()
             skip_hdrs = {'transfer-encoding', 'connection', 'x-frame-options'}
-            if is_sse:
+            is_html = 'text/html' in (resp.getheader('Content-Type') or '').lower()
+            if is_sse or (is_html and self.command != 'HEAD'):
                 skip_hdrs.add('content-length')
             for k, v in resp.getheaders():
                 kl = k.lower()
@@ -1886,19 +2261,26 @@ class SagEmbedProxyHandler(BaseHTTPRequestHandler):
             self.send_header('Connection', 'close')
             if is_sse:
                 self.end_headers()
+                headers_sent = True
                 while True:
-                    chunk = resp.read(512)
+                    chunk = resp.read1(4096)  # read1 有多少回多少；read(n) 会攒满 n 字节才返回，流式输出变成一顿一顿
                     if not chunk:
                         break
                     self.wfile.write(chunk)
                     self.wfile.flush()
             else:
                 data = resp.read()
-                if not resp.getheader('Content-Length'):
+                if is_html and self.command != 'HEAD':  # 在页面模块脚本之前先写入当前访问码，免去手输
+                    data = data.replace(b'<head>', f'<head><script src="{SAG_CODE_JS}"></script>'.encode(), 1)
+                    self.send_header('Content-Length', str(len(data)))
+                elif not resp.getheader('Content-Length'):
                     self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
+                headers_sent = True
                 self.wfile.write(data)
         except Exception as e:
+            if headers_sent:  # 响应已开头（如 SSE 中途断开），再发 502 只会往流里塞垃圾
+                return
             msg = f'SAG embed bridge error: {e}'.encode('utf-8')
             self.send_response(502)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
@@ -1919,18 +2301,30 @@ class SagEmbedProxyHandler(BaseHTTPRequestHandler):
 
 
 def start_sag_embed_proxy():
-    if port_open(SAG_EMBED_PORT):
+    try:  # 直接尝试独占绑定，比 port_open 探测快（Windows 连空闲端口要等满 0.35s 超时）
+        srv = WorkHubHTTPServer(('127.0.0.1', SAG_EMBED_PORT), SagEmbedProxyHandler)
+    except OSError:
         return None
-    srv = ThreadingHTTPServer(('127.0.0.1', SAG_EMBED_PORT), SagEmbedProxyHandler)
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     return srv
 
 
+def _prune_icon_cache(max_age_days: int = 30):
+    cutoff = time.time() - max_age_days * 86400
+    for f in ICON_CACHE_DIR.glob('*') if ICON_CACHE_DIR.is_dir() else ():
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+        except OSError:
+            pass
+
+
 def start_servers_in_threads():
-    PID_FILE.write_text(str(os.getpid()), encoding='utf-8')
+    threading.Thread(target=_prune_icon_cache, daemon=True).start()
     embed_srv = start_sag_embed_proxy()
-    main_srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    main_srv = WorkHubHTTPServer(('127.0.0.1', PORT), Handler)  # 绑定失败直接抛，不留过期 PID 文件
+    _write_pid_file()
     t = threading.Thread(target=main_srv.serve_forever, daemon=True)
     t.start()
     return main_srv, embed_srv
@@ -1952,17 +2346,23 @@ def main():
     if '--start' in args:
         return start_detached(launch_app='--app' in args)
 
-    PID_FILE.write_text(str(os.getpid()), encoding='utf-8')
-    start_sag_embed_proxy()
+    try:
+        main_srv, _ = start_servers_in_threads()
+    except OSError as e:
+        sys.exit(f'WorkHub 无法监听 {PORT}：{e}')
     if '--app' in args:
         threading.Timer(0.5, open_app_window).start()
     elif '--open' in args:
         threading.Timer(0.5, webbrowser.open, (URL,)).start()
     print(f'WorkHub listening on {URL}', flush=True)
     try:
-        ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()
+        while True:
+            time.sleep(3600)
     except KeyboardInterrupt:
+        main_srv.shutdown()
         print('WorkHub stopped')
+    finally:
+        clear_pid_file()
 
 
 if __name__ == '__main__':

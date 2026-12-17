@@ -355,6 +355,25 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
 .splitter { width: 5px; flex: none; cursor: col-resize; background: var(--line); transition: background 0.15s; }
 .splitter:hover, .splitter.dragging { background: var(--accent); }
 
+/* ============ 副屏堆叠模式（?desktop=1&screen=2）：整页纵向堆叠多个 iframe ============ */
+#screen2-root { display: none; flex: 1; min-width: 0; flex-direction: column; height: 100vh; position: relative; z-index: 1; background: var(--bg); }
+body.screen2-mode #screen2-root { display: flex; }
+/* 该模式下隐藏主界面全部元素，只留副屏容器和 toast */
+body.screen2-mode > :not(#screen2-root):not(#toast) { display: none; }
+.s2-pane { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; background: var(--surface); }
+.s2-bar {
+  height: 26px; flex: none; padding: 0 10px; background: var(--surface-2);
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px;
+  font-size: 11.5px; color: var(--ink-2);
+}
+.s2-title { font-weight: 680; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.s2-reload { border: none; background: none; color: var(--ink-2); cursor: pointer; font-size: 13px; padding: 0 2px; line-height: 1; }
+.s2-reload:hover { color: var(--accent); }
+.s2-body { flex: 1; min-height: 0; position: relative; }
+.s2-body iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+.s2-splitter { height: 5px; flex: none; cursor: row-resize; background: var(--line); transition: background 0.15s; }
+.s2-splitter:hover, .s2-splitter.dragging { background: var(--accent); }
+
 .frame-slot { position: absolute; inset: 0; background: var(--surface); }
 .frame-slot iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
 .frame-loading {
@@ -423,7 +442,7 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
   padding: 15px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
   box-shadow: var(--shadow-sm), var(--card-hi); transition: all 0.16s; text-align: left; color: inherit;
 }
-.tel-card[data-open] { cursor: pointer; }
+.tel-card[data-open], .tel-card[data-launch-app] { cursor: pointer; }
 .tel-card:hover { transform: translateY(-1px); border-color: var(--accent-line); box-shadow: var(--shadow-md); }
 .tel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
 .tel-info { flex: 1; min-width: 0; }
@@ -691,6 +710,64 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
 .qp-item:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .qp-item input { accent-color: var(--accent); }
 
+/* AI CLI 配置切换中心 */
+.cli-panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: 16px 18px; box-shadow: var(--shadow-sm), var(--card-hi);
+  display: flex; flex-direction: column; gap: 13px;
+}
+.cli-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.cli-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cli-tab {
+  height: 32px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--surface-2); color: var(--ink-2); font-size: 12.5px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; transition: all 0.15s;
+}
+.cli-tab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-line); }
+.cli-tab-pill {
+  font-size: 10.5px; font-weight: 640; padding: 1px 7px; border-radius: 999px;
+  background: var(--surface); color: var(--ink-3); border: 1px solid var(--line);
+}
+.cli-tab.active .cli-tab-pill { background: var(--accent); color: #fff; border-color: transparent; }
+.cli-live-bar {
+  font-size: 11.5px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 9px; padding: 7px 11px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+}
+.cli-live-bar code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--ink-1); }
+.cli-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+@media (max-width: 860px) { .cli-grid { grid-template-columns: 1fr; } }
+.cli-card {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg);
+  padding: 13px 15px; display: flex; flex-direction: column; gap: 8px; transition: all 0.15s;
+}
+.cli-card:hover { border-color: var(--accent-line); }
+.cli-card.active {
+  background: var(--surface); border-color: rgba(22, 163, 74, 0.45);
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.12), var(--shadow-sm);
+}
+.cli-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cli-title-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.cli-name { font-size: 13.5px; font-weight: 760; color: var(--ink-1); }
+.cli-badge {
+  font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); white-space: nowrap;
+}
+.cli-badge.live { background: rgba(22, 163, 74, 0.14); color: #16a34a; border-color: rgba(22, 163, 74, 0.35); }
+.cli-badge.warn { background: rgba(217, 119, 6, 0.13); color: #d97706; border-color: rgba(217, 119, 6, 0.35); }
+.cli-meta { font-size: 11.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+.cli-meta-row { display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cli-meta-lbl { color: var(--ink-3); flex: none; }
+.cli-meta code { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; }
+.cli-note { font-size: 11px; color: var(--ink-3); }
+.cli-probe-msg { font-size: 11px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); }
+.cli-probe-msg.ok { color: #16a34a; border-color: rgba(22, 163, 74, 0.35); background: rgba(22, 163, 74, 0.08); }
+.cli-probe-msg.err { color: var(--red); border-color: rgba(220, 38, 38, 0.32); background: var(--red-soft); }
+.cli-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.field-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.key-input-row { display: flex; gap: 6px; align-items: center; }
+.key-input-row input { flex: 1; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
 #toast {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(8px);
   padding: 8px 16px; border-radius: 999px; background: var(--ink-1); color: var(--surface);
@@ -744,6 +821,7 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
     <symbol id="i-bilibili" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5 11 6.5M16 3.5 13 6.5"/><rect x="3" y="6.5" width="18" height="13.5" rx="3.5"/><path d="M8.5 12v2M15.5 12v2"/></symbol>
     <symbol id="i-netease" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12.5 16.5a2 2 0 1 1-1-1.7V8.5l4-1v2.8"/></symbol>
     <symbol id="i-epic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h14v12.8L12 21l-7-4.7V3.5Z"/><path d="M9 8h6M9 12h4.5M9 16h6M9 8v8"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></symbol>
   </defs>
 </svg>
 
@@ -801,6 +879,7 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
         <option value="1.3">缩放 130%</option>
       </select>
       <button class="icon-btn" id="btn-reload-frame" title="刷新当前视图"><svg class="ic"><use href="#i-refresh"/></svg></button>
+      <button class="icon-btn" id="btn-restart-workhub" title="重启 WorkHub 服务并重载界面"><svg class="ic"><use href="#i-power"/></svg></button>
       <button class="icon-btn" id="btn-open-ext" title="在独立浏览器标签打开当前页"><svg class="ic"><use href="#i-ext"/></svg></button>
       <button class="icon-btn" id="btn-swap-panes" title="左右分屏互换" hidden><svg class="ic" style="transform:rotate(90deg)"><use href="#i-swap"/></svg></button>
       <button class="icon-btn" id="btn-split" title="开启 / 关闭左右分屏对照"><svg class="ic"><use href="#i-split"/></svg></button>
@@ -897,15 +976,142 @@ body.desktop-mode .pane-body { padding-bottom: 74px; }
   </div>
 </div>
 
+<!-- 新增 / 编辑 AI CLI 配置方案弹窗 -->
+<div class="modal-bg" id="cli-modal" hidden>
+  <div class="modal" role="dialog" aria-label="编辑 AI CLI 配置方案" style="width:min(580px,94vw);">
+    <form class="form-box" id="cli-form">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 id="cli-modal-title">新增 CLI 配置方案</h3>
+        <span style="font-size:11px;color:var(--ink-3);">仅保存在本机隐私文件（已加入 .gitignore）</span>
+      </div>
+      <input type="hidden" id="cli-f-id">
+      <div class="preset-row">
+        <span style="font-size:11.5px;color:var(--ink-3);">一键模板：</span>
+        <button type="button" class="btn btn-sm btn-ghost" data-cli-preset="glm">智谱 GLM</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-cli-preset="packy-claude">PackyAPI Claude</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-cli-preset="packy-codex">PackyAPI Codex</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-cli-preset="openai-official">OpenAI 官方</button>
+      </div>
+      <div class="field-row-2">
+        <div class="field">
+          <label for="cli-f-cli">目标 CLI</label>
+          <select id="cli-f-cli">
+            <option value="claude">Claude Code (settings.json)</option>
+            <option value="codex">Codex CLI (config.toml)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cli-f-tag">供应商标签</label>
+          <input id="cli-f-tag" placeholder="如 GLM / PackyAPI / OpenAI">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cli-f-name">方案名称</label>
+        <input id="cli-f-name" required placeholder="例如：PackyAPI Claude (cc-sale) 或 智谱 GLM">
+      </div>
+      <div class="field" id="cli-codex-mode-wrap" hidden>
+        <label for="cli-f-mode">Codex 模式</label>
+        <select id="cli-f-mode">
+          <option value="provider">第三方 / 中转站（自定义 Base URL + API Key）</option>
+          <option value="official">OpenAI 官方默认（使用 ChatGPT 登录态）</option>
+        </select>
+      </div>
+      <div class="field" id="cli-base-wrap">
+        <label for="cli-f-base">Base URL（接口地址）</label>
+        <input id="cli-f-base" placeholder="Claude: https://www.packyapi.ai · Codex: https://www.packyapi.ai/v1">
+      </div>
+      <div class="field" id="cli-key-wrap">
+        <label for="cli-f-key">API Key（可选，先留空保存，充好值再填）</label>
+        <div class="key-input-row">
+          <input id="cli-f-key" type="password" autocomplete="off" placeholder="填入 sk-...（编辑时留空则保持原 Key 不变）">
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-cli-reveal">显示</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btn-cli-clearkey" title="清空已保存的 Key">清空</button>
+        </div>
+      </div>
+      <div id="cli-claude-fields">
+        <div class="field-row-2">
+          <div class="field">
+            <label for="cli-f-alias">默认模型档位</label>
+            <select id="cli-f-alias">
+              <option value="sonnet">sonnet</option>
+              <option value="haiku">haiku</option>
+              <option value="opus">opus</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="cli-f-cmodel">主模型 (ANTHROPIC_MODEL)</label>
+            <input id="cli-f-cmodel" placeholder="如 claude-sonnet-5-5 或 glm-5.4">
+          </div>
+        </div>
+        <div class="field-row-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="cli-f-sonnet">Sonnet 映射</label>
+            <input id="cli-f-sonnet" placeholder="claude-sonnet-5-5">
+          </div>
+          <div class="field">
+            <label for="cli-f-opus">Opus 映射</label>
+            <input id="cli-f-opus" placeholder="claude-opus-5-5">
+          </div>
+        </div>
+        <div class="field" style="margin-top:8px;">
+          <label for="cli-f-haiku">Haiku 映射</label>
+          <input id="cli-f-haiku" placeholder="claude-haiku-5-5">
+        </div>
+      </div>
+      <div id="cli-codex-fields" hidden>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="cli-f-xmodel">Codex 模型名</label>
+            <input id="cli-f-xmodel" placeholder="如 gpt-5.3-codex / gpt-5.5">
+          </div>
+          <div class="field">
+            <label for="cli-f-effort">推理强度 (reasoning_effort)</label>
+            <select id="cli-f-effort">
+              <option value="low">low</option>
+              <option value="medium" selected>medium</option>
+              <option value="high">high</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="cli-f-pid">Provider ID</label>
+            <input id="cli-f-pid" placeholder="如 packyapi">
+          </div>
+          <div class="field">
+            <label for="cli-f-wire">Wire API 协议</label>
+            <select id="cli-f-wire">
+              <option value="responses">responses</option>
+              <option value="chat">chat</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cli-f-note">备注说明（可选）</label>
+        <input id="cli-f-note" placeholder="例如：仅充了 GLM 时切回本方案">
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" id="btn-cli-cancel">取消</button>
+        <button type="submit" class="btn btn-ghost" data-cli-submit="save">仅保存</button>
+        <button type="submit" class="btn btn-primary" data-cli-submit="apply">保存并启用</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 
 <script>
 const TOKEN = '__TOKEN__';
+const BOOT_ID = '__BOOT_ID__';
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iconSvg = id => `<svg class="ic"><use href="#i-${esc(id || 'link')}"/></svg>`;
 const IS_DESKTOP = new URLSearchParams(location.search).get('desktop') === '1';
+const IS_SCREEN2 = IS_DESKTOP && new URLSearchParams(location.search).get('screen') === '2'; // 副屏控制台堆叠模式
 if (IS_DESKTOP) document.body.classList.add('desktop-mode');
+if (IS_SCREEN2) document.body.classList.add('screen2-mode');
 
 const SPACE_ICON_MAP = {
   home: 'grid',
@@ -945,6 +1151,13 @@ let sysSubMode = 'apps';
 let studioSubFilter = 'all';
 let svcMatrixExpanded = false;
 let activeSpace = 'home';
+let CLI_STATE = {profiles: [], live: {claude: {}, codex: {}}, paths: {}};
+let activeCliTab = 'claude';
+const cliProbeResults = new Map();
+let cliApplyingId = '';
+let cliTestingId = '';
+let cliClearKeyFlag = false;
+let cliSubmitMode = 'save';
 
 const BUILTIN_VIEW_META = {
   'home': {id: 'home', name: 'Home', icon: 'grid', url: 'workhub://home'},
@@ -963,13 +1176,24 @@ let focusedPane = 'left';
 const mountedSlots = new Map();
 const startingServices = new Set();
 
+// 超时只防请求永久挂起（轮询防堆积靠各自的 in-flight 守卫）：启动服务/工作流/Steam 重扫都可能要几十秒
+const API_TIMEOUT_MS = 90000;
 async function api(path, body) {
-  const init = body === undefined ? {} : {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json', 'X-Token': TOKEN},
-    body: JSON.stringify(body),
-  };
-  const r = await fetch(path, init);
+  const init = body === undefined
+    ? {headers: {'X-Token': TOKEN}, signal: AbortSignal.timeout(API_TIMEOUT_MS)}
+    : {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-Token': TOKEN},
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      };
+  let r;
+  try {
+    r = await fetch(path, init);
+  } catch (err) {
+    if (err.name === 'TimeoutError') throw new Error('请求超时');
+    throw err;
+  }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
   return d;
@@ -1045,7 +1269,7 @@ function renderTelemetryCardsHtml() {
   const dprPct = Math.round((window.devicePixelRatio || 1) * 100);
 
   return `
-    <div class="tel-card">
+    <button type="button" class="tel-card" data-launch-app="taskmgr" title="点击打开任务管理器">
       <div class="tel-top">
         <div class="tel-info">
           <div class="tel-kicker">本机性能 · 内存 / GPU</div>
@@ -1055,7 +1279,7 @@ function renderTelemetryCardsHtml() {
         ${telRingSvg(memPct, memColor, memPct + '%')}
       </div>
       <div class="tel-bar"><span style="width:${memPct}%"></span></div>
-    </div>
+    </button>
 
     <button type="button" class="tel-card" data-open="proxy-panel" title="点击打开代理控制中心">
       <div class="tel-top">
@@ -1092,7 +1316,10 @@ function renderTelemetryCardsHtml() {
   `;
 }
 
+let telemetryLoading = false;
 async function loadTelemetry() {
+  if (telemetryLoading) return;
+  telemetryLoading = true;
   try {
     const next = await api('/api/telemetry');
     const sig = JSON.stringify([next.cpu_pct, next.mem, next.gpu, next.services, next.proxy, next.taskmirror]);
@@ -1101,7 +1328,8 @@ async function loadTelemetry() {
     lastTelemetrySig = sig;
     const grid = $('#telemetry-grid');
     if (grid) grid.innerHTML = renderTelemetryCardsHtml();
-  } catch (e) {}
+  } catch (e) { console.warn(e); }
+  finally { telemetryLoading = false; }
 }
 
 function formatSize(b) {
@@ -1117,12 +1345,19 @@ function appBadgeChar(name) {
   return s ? s[0].toUpperCase() : 'A';
 }
 
+/* 桌面软件卡片（图标 + onerror 兜底 + 名称/副标题），四个大厅共用；title 可选 */
+function renderDappCard(app, subText, title = '') {
+  return `<button type="button" class="dapp-card" data-open-path="${esc(app.path)}"${title ? ` title="${esc(title)}"` : ''}>` +
+    `<img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(app.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` +
+    `<span class="dapp-ic" hidden>${esc(appBadgeChar(app.name))}</span>` +
+    `<div class="dapp-info"><div class="dapp-name">${esc(app.name)}</div><div class="dapp-sub">${esc(subText)}</div></div>` +
+  `</button>`;
+}
+
 function applyPrefs() {
   const theme = W.prefs?.theme === 'dark' ? 'dark' : 'light';
-  if (document.documentElement.dataset.theme !== theme) {
-    document.documentElement.dataset.theme = theme;
-    $('#theme-ic').innerHTML = theme === 'dark' ? '<use href="#i-sun"/>' : '<use href="#i-moon"/>';
-  }
+  document.documentElement.dataset.theme = theme;
+  $('#theme-ic').innerHTML = theme === 'dark' ? '<use href="#i-sun"/>' : '<use href="#i-moon"/>';
   $('#sidebar-shell').classList.toggle('collapsed', !!W.prefs?.sidebar_collapsed);
   const z = Number(W.prefs?.ui_zoom) || 1;
   const targetZoom = z === 1 ? '' : String(z);
@@ -1141,7 +1376,7 @@ async function patchPrefs(p) {
     W.prefs = await api('/api/prefs', p);
     applyPrefs();
     renderAllViews();
-  } catch (e) {}
+  } catch (e) { console.warn(e); toast('保存设置失败：' + e.message, true); }
 }
 
 function desktopAppMatch(name) {
@@ -1257,7 +1492,7 @@ function renderSidebar() {
     html += `<div class="sb-group-title"><span>Projects & Media</span><span>${arcEntries.length}</span></div>`;
     html += arcEntries.map(renderEntryNavBtn).join('');
   } else if (activeSpace === 'system') {
-    html += `<button class="nav-item${leftId === 'space:system' && sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps"><span class="nav-badge tone-slate">${iconSvg('rocket')}</span><span class="sb-text">全部桌面软件</span><span class="nav-count">${(D_ITEMS.apps || []).length}</span></button>`;
+    html += `<button class="nav-item${leftId === 'space:system' && sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps"><span class="nav-badge tone-slate">${iconSvg('rocket')}</span><span class="sb-text">全部已安装软件</span><span class="nav-count">${(D_ITEMS.apps || []).length}</span></button>`;
     html += `<button class="nav-item${leftId === 'space:system' && sysSubMode === 'files' ? ' active' : ''}" data-sys-tab="files"><span class="nav-badge tone-amber">${iconSvg('folder')}</span><span class="sb-text">桌面文件箱</span><span class="nav-count">${(D_ITEMS.files || []).length}</span></button>`;
     const hwApps = (D_ITEMS.apps || []).filter(a => a.category === '硬件与工具').slice(0, 8);
     if (hwApps.length) {
@@ -1408,7 +1643,7 @@ function renderDashboard() {
     `<button type="button" class="space-chip" data-open="${esc(e.id)}">${iconSvg(e.icon)}<span>${esc(e.name)}</span></button>`
   ).join('');
   const sysChips =
-    `<button type="button" class="space-chip" data-sys-jump="apps">${iconSvg('rocket')}<span>全部桌面软件 (${(D_ITEMS.apps || []).length || '…'})</span></button>` +
+    `<button type="button" class="space-chip" data-sys-jump="apps">${iconSvg('rocket')}<span>全部已安装软件 (${(D_ITEMS.apps || []).length || '…'})</span></button>` +
     `<button type="button" class="space-chip" data-sys-jump="files">${iconSvg('folder')}<span>桌面文件箱 (${(D_ITEMS.files || []).length || '…'})</span></button>` +
     (W.local_apps || []).filter(a => a.installed && (a.id === 'seelen_ui' || a.id === 'antigravity')).map(a =>
       `<button type="button" class="space-chip" data-launch-app="${esc(a.id)}">${iconSvg(a.icon)}<span>${esc(a.name)}</span></button>`
@@ -1419,7 +1654,7 @@ function renderDashboard() {
       `<div class="hero-left">` +
         `<div class="hero-greeting"><span>${esc(greetingText())}</span><span class="hero-time" id="hero-clock">${esc(nowClock())}</span></div>` +
         `<div class="hero-sub">WorkHub Personal OS · 左轨切换 Infra / Studio / Arcade / System，支持自定义常驻快启与左右分屏</div>` +
-        `<button type="button" class="hero-search" id="hero-cmd-btn">${iconSvg('search')}<span>全局搜索项目、Steam 游戏、桌面软件或文档…</span><span class="sb-kbd">Ctrl K</span></button>` +
+        `<button type="button" class="hero-search" id="hero-cmd-btn">${iconSvg('search')}<span>全局搜索项目、游戏、已安装软件或文档…</span><span class="sb-kbd">Ctrl K</span></button>` +
       `</div>` +
       `<div class="hero-right">` +
         `<div class="hero-actions">` +
@@ -1453,7 +1688,7 @@ function renderDashboard() {
         `<div class="space-card" data-tone="indigo"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('cpu')}Infra</div><div class="space-card-sub">研发与 AI 基建 · RAG / 看板 / 代理 / IDE</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:infra">进入 →</button></div><div class="space-chips">${infraH}</div></div>` +
         `<div class="space-card" data-tone="emerald"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('graduation')}Studio</div><div class="space-card-sub">个人作品 · 论文前沿 · 技术项目持续扩展库</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:studio">进入 →</button></div><div class="space-chips">${studioH || '<span style="font-size:11.5px;color:var(--ink-3);">暂无条目，可点击右上角进入添加</span>'}</div></div>` +
         `<div class="space-card" data-tone="amber"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('gamepad')}Arcade</div><div class="space-card-sub">Steam 本地游戏库 · 自研 Mod 展台 · 影音</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:arcade">进入 →</button></div><div class="space-chips">${steamTop}${arcEntries}</div></div>` +
-        `<div class="space-card" data-tone="slate"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('monitor')}System</div><div class="space-card-sub">57 款桌面软件 · 分类文件箱 · 外设控制</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:system">进入 →</button></div><div class="space-chips">${sysChips}</div></div>` +
+        `<div class="space-card" data-tone="slate"><div class="space-card-top"><div><div class="space-card-title">${iconSvg('monitor')}System</div><div class="space-card-sub">${(D_ITEMS.apps || []).length || '…'} 款已安装软件 · 分类文件箱 · 外设控制</div></div><button type="button" class="btn btn-sm btn-ghost" data-open="space:system">进入 →</button></div><div class="space-chips">${sysChips}</div></div>` +
       `</div>` +
     `</div>` +
 
@@ -1486,6 +1721,72 @@ function renderEntryCardHtml(e) {
     `</div>`;
 }
 
+function renderCliSwitcherHtml() {
+  const profiles = CLI_STATE.profiles || [];
+  const liveMap = CLI_STATE.live || {};
+  const live = liveMap[activeCliTab] || {};
+  const list = profiles.filter(p => p.cli === activeCliTab);
+  const claudeActiveObj = profiles.find(p => p.id === (liveMap.claude || {}).active_id);
+  const codexActiveObj = profiles.find(p => p.id === (liveMap.codex || {}).active_id);
+
+  const liveSummary = activeCliTab === 'claude'
+    ? `当前磁盘生效：<code>${esc(claudeActiveObj ? claudeActiveObj.name : ((live.base_url || '未匹配') + ' · ' + (live.model_main || live.default_alias || '-')))}</code>`
+    : `当前磁盘生效：<code>${esc(codexActiveObj ? codexActiveObj.name : ((live.model_provider || '官方默认') + ' · ' + (live.model_main || '-')))}</code>`;
+
+  const cards = list.map(p => {
+    const isActive = live.active_id === p.id;
+    const isOfficial = p.cli === 'codex' && p.mode === 'official';
+    const needsKey = !isOfficial && !p.has_key;
+    const probe = cliProbeResults.get(p.id);
+    const modelDesc = p.cli === 'claude'
+      ? `${p.model_main || p.default_alias || '-'} (默认 ${p.default_alias || 'sonnet'})`
+      : `${p.model_main || '-'} · ${p.mode === 'official' ? 'official' : (p.wire_api || 'responses')}`;
+    const keyDesc = isOfficial ? '使用本机 OpenAI 登录态' : (p.has_key ? p.api_key_masked : '未填写 API Key');
+    return `<div class="cli-card${isActive ? ' active' : ''}">` +
+      `<div class="cli-card-top">` +
+        `<div class="cli-title-wrap">` +
+          `<span class="cli-name">${esc(p.name)}</span>` +
+          `<span class="cli-badge">${esc(p.provider_tag || 'Custom')}</span>` +
+          (isActive ? `<span class="cli-badge live">当前生效</span>` : '') +
+          (needsKey ? `<span class="cli-badge warn">未填 Key</span>` : '') +
+        `</div>` +
+      `</div>` +
+      `<div class="cli-meta">` +
+        (isOfficial ? '' : `<div class="cli-meta-row"><span class="cli-meta-lbl">地址</span><code>${esc(p.base_url || '-')}</code></div>`) +
+        `<div class="cli-meta-row"><span class="cli-meta-lbl">模型</span><code>${esc(modelDesc)}</code></div>` +
+        `<div class="cli-meta-row"><span class="cli-meta-lbl">密钥</span><code>${esc(keyDesc)}</code></div>` +
+      `</div>` +
+      (p.note ? `<div class="cli-note">${esc(p.note)}</div>` : '') +
+      (probe ? `<div class="cli-probe-msg ${probe.ok ? 'ok' : 'err'}">${esc(probe.msg)}</div>` : '') +
+      `<div class="cli-actions">` +
+        `<button type="button" class="btn btn-sm ${isActive ? 'btn-ghost' : 'btn-primary'}" data-cli-apply="${esc(p.id)}" ${cliApplyingId === p.id ? 'disabled' : ''}>${cliApplyingId === p.id ? '切换中…' : (isActive ? '重新写入' : (needsKey ? '填 Key 并启用' : '启用'))}</button>` +
+        `<button type="button" class="btn btn-sm btn-ghost" data-cli-test="${esc(p.id)}" ${cliTestingId === p.id ? 'disabled' : ''}>${cliTestingId === p.id ? '测活中…' : '测活'}</button>` +
+        `<button type="button" class="btn btn-sm btn-ghost" data-cli-edit="${esc(p.id)}">编辑</button>` +
+        `<button type="button" class="btn btn-sm btn-ghost" data-cli-dup="${esc(p.id)}">复制</button>` +
+        `<button type="button" class="btn btn-sm btn-ghost btn-danger" data-cli-del="${esc(p.id)}">删除</button>` +
+      `</div>` +
+    `</div>`;
+  }).join('');
+
+  return `<div>` +
+    `<div class="sec-head"><div class="sec-title-wrap"><h3>AI CLI 配置切换中心</h3><span>一键切换 Claude Code / Codex CLI 模型与密钥，不破坏插件与状态栏</span></div></div>` +
+    `<div class="cli-panel">` +
+      `<div class="cli-head">` +
+        `<div class="cli-tabs">` +
+          `<button type="button" class="cli-tab${activeCliTab === 'claude' ? ' active' : ''}" data-cli-tab="claude">Claude Code <span class="cli-tab-pill">${esc(claudeActiveObj ? claudeActiveObj.provider_tag : '自定义')}</span></button>` +
+          `<button type="button" class="cli-tab${activeCliTab === 'codex' ? ' active' : ''}" data-cli-tab="codex">Codex CLI <span class="cli-tab-pill">${esc(codexActiveObj ? codexActiveObj.provider_tag : ((liveMap.codex || {}).model_provider || '默认'))}</span></button>` +
+        `</div>` +
+        `<div style="display:flex;gap:8px;align-items:center;">` +
+          `<button type="button" class="btn btn-sm btn-ghost" data-cli-refresh="1">↻ 刷新状态</button>` +
+          `<button type="button" class="btn btn-sm btn-primary" data-cli-add="${esc(activeCliTab)}">${iconSvg('plus')}新增配置</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="cli-live-bar">${liveSummary}</div>` +
+      `<div class="cli-grid">${cards || '<div style="padding:14px;color:var(--ink-3);font-size:12.5px;">暂无配置，点击右上角「新增配置」添加</div>'}</div>` +
+    `</div>` +
+  `</div>`;
+}
+
 function renderInfraHall() {
   const box = $('#view-space-infra');
   if (!box) return;
@@ -1495,12 +1796,11 @@ function renderInfraHall() {
   box.innerHTML = `<div class="dash-in">` +
     `<div class="hall-banner"><div><div class="hall-title">${iconSvg('cpu')}Infra · 研发与 AI 基建</div><div class="hall-sub">知识库检索、任务看板、代理内核控制与本地研发 IDE 工具链</div></div>` +
     `<div class="hall-acts"><button type="button" class="btn btn-primary" data-wf="dev">${iconSvg('play')}AI 开发基建分屏</button><button type="button" class="btn btn-ghost" data-open="home">回 Home</button></div></div>` +
+    renderCliSwitcherHtml() +
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>AI & Dev 前端入口</h3><span>左键打开 · 右侧图标分屏</span></div></div><div class="entry-grid">${infraEntries.map(renderEntryCardHtml).join('')}</div></div>` +
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>基础设施服务管理</h3><span>支持单节点启动 / 停止</span></div></div><div class="svc-grid">${infraSvcs.map(renderServiceCardHtml).join('')}</div></div>` +
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>本地开发软件与效率工具（${devApps.length}）</h3><span>来自桌面软件实时图标索引</span></div></div>` +
-    `<div class="desk-grid">${devApps.map(a =>
-      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.folder)}</div></div></button>`
-    ).join('')}</div></div>` +
+    `<div class="desk-grid">${devApps.map(a => renderDappCard(a, a.folder)).join('')}</div></div>` +
   `</div>`;
 }
 
@@ -1572,9 +1872,7 @@ function renderArcadeHall() {
 
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>游戏平台快启（${platformDeskApps.length + extraInstalledLaunchers.length}）</h3><span>Steam / Epic / 战网 / WeGame / 竞技平台</span></div></div>` +
     `<div class="desk-grid">` +
-      platformDeskApps.map(a =>
-        `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">游戏平台 · ${esc(a.folder)}</div></div></button>`
-      ).join('') +
+      platformDeskApps.map(a => renderDappCard(a, '游戏平台 · ' + a.folder)).join('') +
       extraInstalledLaunchers.map(a =>
         `<button type="button" class="dapp-card" data-launch-app="${esc(a.id)}"><span class="dapp-ic tone-slate">${iconSvg(a.icon)}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.desc)}</div></div></button>`
       ).join('') +
@@ -1586,9 +1884,7 @@ function renderArcadeHall() {
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>自研娱乐项目 & 休闲影音</h3><span>本地自研前端与常用放松工具</span></div></div><div class="entry-grid">${arcEntries.map(renderEntryCardHtml).join('')}</div></div>` +
 
     `<div><div class="sec-head"><div class="sec-title-wrap"><h3>桌面游戏、加速器与影音（${otherGameApps.length + mediaApps.length}）</h3><span>带真实图标一键唤起</span></div></div>` +
-    `<div class="desk-grid">${[...otherGameApps, ...mediaApps].map(a =>
-      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}"><img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span><div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.category)} · ${esc(a.folder)}</div></div></button>`
-    ).join('')}</div></div>` +
+    `<div class="desk-grid">${[...otherGameApps, ...mediaApps].map(a => renderDappCard(a, a.category + ' · ' + a.folder)).join('')}</div></div>` +
   `</div>`;
 }
 
@@ -1607,17 +1903,11 @@ function renderSystemHall() {
 
   const appsSection =
     `<div class="desk-toolbar">` +
-      `<input id="dapp-search" class="desk-search" type="text" value="${esc(dAppQuery)}" placeholder="搜索电脑软件名称（如 Cursor / Steam / 微信 / 影之刃零 / QQ音乐）…">` +
+      `<input id="dapp-search" class="desk-search" type="text" value="${esc(dAppQuery)}" placeholder="搜索全部已安装软件（如 PowerToys / Cursor / Steam / 微信）…">` +
       `<div class="desk-cats">${cats.map(c => `<button type="button" class="desk-cat${dAppCat === c ? ' active' : ''}" data-dapp-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` +
       `<button type="button" class="btn btn-sm btn-ghost" id="btn-refresh-dapps">刷新</button>` +
     `</div>` +
-    `<div class="desk-grid">${apps.map(a =>
-      `<button type="button" class="dapp-card" data-open-path="${esc(a.path)}" title="${esc(a.path)}">` +
-        `<img class="dapp-img" src="/api/desktop/icon?path=${encodeURIComponent(a.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` +
-        `<span class="dapp-ic" hidden>${esc(appBadgeChar(a.name))}</span>` +
-        `<div class="dapp-info"><div class="dapp-name">${esc(a.name)}</div><div class="dapp-sub">${esc(a.category)} · ${esc(a.folder)}</div></div>` +
-      `</button>`
-    ).join('') || '<div style="padding:24px;color:var(--ink-3)">没有匹配的软件</div>'}</div>`;
+    `<div class="desk-grid">${apps.map(a => renderDappCard(a, a.category + ' · ' + a.folder, a.path)).join('') || '<div style="padding:24px;color:var(--ink-3)">没有匹配的软件</div>'}</div>`;
 
   const filesSection =
     `<div class="desk-toolbar">` +
@@ -1633,16 +1923,16 @@ function renderSystemHall() {
       `<div class="file-row">` +
         `<img class="dapp-img dapp-img-sm" src="/api/desktop/icon?path=${encodeURIComponent(f.path)}" loading="lazy" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` +
         `<span class="dapp-ic" style="width:30px;height:30px;font-size:12px;" hidden>${esc((f.ext || 'FILE').replace('.','').toUpperCase().slice(0,4))}</span>` +
-        `<div class="file-main" data-open-path="${esc(f.path)}"><div class="file-name">${esc(f.name)}</div><div class="file-meta">${esc(f.folder)} · ${formatSize(f.size)} · ${new Date(f.mtime * 1000).toLocaleString('zh-CN',{hour12:false})}</div></div>` +
+        `<div class="file-main" data-open-path="${esc(f.path)}"><div class="file-name">${esc(f.name)}</div><div class="file-meta">${esc(f.folder)} · ${formatSize(f.size)} · ${f.mtime ? new Date(f.mtime * 1000).toLocaleString('zh-CN',{hour12:false}) : '-'}</div></div>` +
         `<button type="button" class="btn btn-sm btn-ghost" data-open-path="${esc(f.path)}">打开</button>` +
         `<button type="button" class="btn btn-sm btn-ghost" data-reveal-path="${esc(f.path)}">定位</button>` +
       `</div>`
     ).join('') || '<div style="padding:20px;color:var(--ink-3)">暂无匹配文件</div>'}</div></div>`;
 
   box.innerHTML = `<div class="dash-in">` +
-    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('monitor')}System · 本机软件与桌面文件箱</div><div class="hall-sub">统一收纳 Windows 桌面 57 款软件与整理后的 4 大分类文件夹</div></div>` +
+    `<div class="hall-banner"><div><div class="hall-title">${iconSvg('monitor')}System · 本机软件与桌面文件箱</div><div class="hall-sub">统一收纳桌面与开始菜单 ${(D_ITEMS.apps || []).length || '…'} 款已安装软件与桌面分类文件箱</div></div>` +
     `<div class="desk-cats">` +
-      `<button type="button" class="desk-cat${sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps">🚀 全部桌面软件 (${(D_ITEMS.apps || []).length})</button>` +
+      `<button type="button" class="desk-cat${sysSubMode === 'apps' ? ' active' : ''}" data-sys-tab="apps">🚀 全部已安装软件 (${(D_ITEMS.apps || []).length})</button>` +
       `<button type="button" class="desk-cat${sysSubMode === 'files' ? ' active' : ''}" data-sys-tab="files">📁 桌面文件箱 (${(D_ITEMS.files || []).length})</button>` +
     `</div></div>` +
     (sysSubMode === 'apps' ? appsSection : filesSection) +
@@ -1660,6 +1950,104 @@ function renderAllViews() {
   renderSystemHall();
 }
 
+async function loadCliProfiles(showMsg = false) {
+  try {
+    CLI_STATE = await api('/api/cli/profiles');
+    renderInfraHall();
+    if (showMsg) toast('已刷新 CLI 配置状态');
+  } catch (e) { console.warn(e); }
+}
+
+function syncCliModalVisibility() {
+  const cli = $('#cli-f-cli').value;
+  const isCodex = cli === 'codex';
+  $('#cli-claude-fields').hidden = isCodex;
+  $('#cli-codex-fields').hidden = !isCodex;
+  $('#cli-codex-mode-wrap').hidden = !isCodex;
+  const isOfficial = isCodex && $('#cli-f-mode').value === 'official';
+  $('#cli-base-wrap').hidden = isOfficial;
+  $('#cli-key-wrap').hidden = isOfficial;
+}
+
+function openCliModal(profile = null, opts = {}) {
+  const form = $('#cli-form');
+  form.reset();
+  cliClearKeyFlag = false;
+  cliSubmitMode = 'save';
+  const isEdit = Boolean(profile && profile.id && !opts.duplicate);
+  $('#cli-modal-title').textContent = isEdit ? '编辑 CLI 配置方案' : (opts.duplicate ? '复制新建 CLI 配置' : '新增 CLI 配置方案');
+  $('#cli-f-id').value = isEdit ? profile.id : '';
+  const cli = (profile && profile.cli) || opts.cli || activeCliTab || 'claude';
+  $('#cli-f-cli').value = cli;
+  $('#cli-f-tag').value = (profile && profile.provider_tag) || (cli === 'codex' ? 'PackyAPI' : 'GLM');
+  $('#cli-f-name').value = profile ? (opts.duplicate ? `${profile.name} (副本)` : profile.name) : '';
+  $('#cli-f-mode').value = (profile && profile.mode) || 'provider';
+  $('#cli-f-base').value = (profile && profile.base_url) || '';
+  const keyInp = $('#cli-f-key');
+  keyInp.type = 'password';
+  $('#btn-cli-reveal').textContent = '显示';
+  keyInp.value = '';
+  keyInp.placeholder = (isEdit && profile.has_key)
+    ? `当前已保存（${profile.api_key_masked}），留空表示保持不变`
+    : '填入 sk-...（可先留空保存，充好值后再填）';
+
+  $('#cli-f-alias').value = (profile && profile.default_alias) || 'sonnet';
+  $('#cli-f-cmodel').value = (profile && profile.model_main) || '';
+  $('#cli-f-sonnet').value = (profile && profile.model_sonnet) || '';
+  $('#cli-f-opus').value = (profile && profile.model_opus) || '';
+  $('#cli-f-haiku').value = (profile && profile.model_haiku) || '';
+  $('#cli-f-xmodel').value = (profile && profile.model_main) || 'gpt-5.3-codex';
+  $('#cli-f-effort').value = (profile && profile.reasoning_effort) || 'medium';
+  $('#cli-f-pid').value = (profile && profile.provider_id) || '';
+  $('#cli-f-wire').value = (profile && profile.wire_api) || 'responses';
+  $('#cli-f-note').value = (profile && profile.note) || '';
+  syncCliModalVisibility();
+  $('#cli-modal').hidden = false;
+  setTimeout(() => (opts.focusKey ? $('#cli-f-key') : $('#cli-f-name')).focus(), 20);
+}
+
+function applyCliPreset(preset) {
+  if (preset === 'glm') {
+    $('#cli-f-cli').value = 'claude';
+    $('#cli-f-tag').value = 'GLM';
+    if (!$('#cli-f-name').value) $('#cli-f-name').value = '智谱 GLM';
+    $('#cli-f-base').value = 'https://open.bigmodel.cn/api/anthropic';
+    $('#cli-f-alias').value = 'haiku';
+    $('#cli-f-cmodel').value = 'glm-5.3-flash';
+    $('#cli-f-sonnet').value = 'glm-5.4';
+    $('#cli-f-opus').value = 'glm-5.4';
+    $('#cli-f-haiku').value = 'glm-5.3-flash';
+  } else if (preset === 'packy-claude') {
+    $('#cli-f-cli').value = 'claude';
+    $('#cli-f-tag').value = 'PackyAPI';
+    if (!$('#cli-f-name').value) $('#cli-f-name').value = 'PackyAPI Claude (cc-sale)';
+    $('#cli-f-base').value = 'https://www.packyapi.ai';
+    $('#cli-f-alias').value = 'sonnet';
+    $('#cli-f-cmodel').value = 'claude-sonnet-5-5';
+    $('#cli-f-sonnet').value = 'claude-sonnet-5-5';
+    $('#cli-f-opus').value = 'claude-opus-5-5';
+    $('#cli-f-haiku').value = 'claude-haiku-5-5';
+  } else if (preset === 'packy-codex') {
+    $('#cli-f-cli').value = 'codex';
+    $('#cli-f-mode').value = 'provider';
+    $('#cli-f-tag').value = 'PackyAPI';
+    if (!$('#cli-f-name').value) $('#cli-f-name').value = 'PackyAPI Codex (codex-sale)';
+    $('#cli-f-base').value = 'https://www.packyapi.ai/v1';
+    $('#cli-f-xmodel').value = 'gpt-5.3-codex';
+    $('#cli-f-effort').value = 'medium';
+    $('#cli-f-pid').value = 'packyapi';
+    $('#cli-f-wire').value = 'responses';
+  } else if (preset === 'openai-official') {
+    $('#cli-f-cli').value = 'codex';
+    $('#cli-f-mode').value = 'official';
+    $('#cli-f-tag').value = 'OpenAI';
+    if (!$('#cli-f-name').value) $('#cli-f-name').value = 'OpenAI 官方默认';
+    $('#cli-f-xmodel').value = 'gpt-5.5';
+    $('#cli-f-effort').value = 'medium';
+  }
+  syncCliModalVisibility();
+}
+
 /* ============ 数据加载：桌面软件 + Steam 低频扫描 ============ */
 async function loadDesktopItems(showMsg = false) {
   try {
@@ -1670,7 +2058,7 @@ async function loadDesktopItems(showMsg = false) {
     renderArcadeHall();
     renderSystemHall();
     if (showMsg) toast(`已刷新桌面索引：${D_ITEMS.apps.length} 个软件 / ${D_ITEMS.files.length} 个文件`);
-  } catch (e) {}
+  } catch (e) { console.warn(e); }
 }
 
 async function loadArcadeGames(force = false) {
@@ -1786,6 +2174,7 @@ async function openEntry(id, targetPane = null) {
   }
   const entry = findEntry(id);
   if (!entry) return;
+  if (entry.service && startingServices.has(entry.service)) return toast(`${entry.name} 的服务正在启动，请稍候再点`); // 避免重复启动
   if (entry.external) {
     window.open(entry.url, '_blank');
     toast('已在浏览器新标签打开 ' + entry.name);
@@ -1836,6 +2225,7 @@ async function openEntry(id, targetPane = null) {
     }
     startingServices.delete(entry.service);
     renderAllViews();
+    if (mountedSlots.get(id) !== slot) return; // 启动期间标签已被关闭，不再建 iframe
   }
 
   if (!slot.iframe) {
@@ -1845,7 +2235,8 @@ async function openEntry(id, targetPane = null) {
     iframe.onload = () => { const ld = slot.el.querySelector('.frame-loading'); if (ld) ld.remove(); };
     slot.el.appendChild(iframe);
     slot.iframe = iframe;
-    setTimeout(() => { const ld = slot.el.querySelector('.frame-loading'); if (ld) ld.remove(); }, 3500);
+    // 兜底：15 秒仍未触发 onload 也撤掉遮罩，避免永久卡在加载态
+    setTimeout(() => { const ld = slot.el.querySelector('.frame-loading'); if (ld) ld.remove(); }, 15000);
   }
 }
 
@@ -2015,11 +2406,13 @@ document.addEventListener('click', async e => {
   if (delBtn) {
     e.stopPropagation();
     const cid = delBtn.dataset.del;
-    const r = await api('/api/entries/remove', {id: cid});
-    W = r.workspace;
-    closeTab(cid);
-    renderAllViews();
-    toast('已删除入口');
+    try {
+      const r = await api('/api/entries/remove', {id: cid});
+      W = r.workspace;
+      closeTab(cid);
+      renderAllViews();
+      toast('已删除入口');
+    } catch (err) { toast(err.message, true); }
     return;
   }
 
@@ -2048,6 +2441,90 @@ document.addEventListener('click', async e => {
       toast(r.result?.msg || '完成');
     } catch (err) { toast(err.message, true); }
     finally { startingServices.delete(sid); renderAllViews(); }
+    return;
+  }
+
+  const cliTabBtn = e.target.closest('[data-cli-tab]');
+  if (cliTabBtn) { activeCliTab = cliTabBtn.dataset.cliTab; renderInfraHall(); return; }
+
+  const cliRefreshBtn = e.target.closest('[data-cli-refresh]');
+  if (cliRefreshBtn) { loadCliProfiles(true); return; }
+
+  const cliAddBtn = e.target.closest('[data-cli-add]');
+  if (cliAddBtn) { openCliModal(null, {cli: cliAddBtn.dataset.cliAdd}); return; }
+
+  const cliPresetBtn = e.target.closest('[data-cli-preset]');
+  if (cliPresetBtn) { applyCliPreset(cliPresetBtn.dataset.cliPreset); return; }
+
+  const cliEditBtn = e.target.closest('[data-cli-edit]');
+  if (cliEditBtn) {
+    const p = (CLI_STATE.profiles || []).find(x => x.id === cliEditBtn.dataset.cliEdit);
+    if (p) openCliModal(p);
+    return;
+  }
+
+  const cliDupBtn = e.target.closest('[data-cli-dup]');
+  if (cliDupBtn) {
+    const p = (CLI_STATE.profiles || []).find(x => x.id === cliDupBtn.dataset.cliDup);
+    if (p) openCliModal(p, {duplicate: true});
+    return;
+  }
+
+  const cliDelBtn = e.target.closest('[data-cli-del]');
+  if (cliDelBtn) {
+    const pid = cliDelBtn.dataset.cliDel;
+    const p = (CLI_STATE.profiles || []).find(x => x.id === pid);
+    if (!p || !confirm(`确定删除配置「${p.name}」吗？（不会删除已生效的磁盘文件）`)) return;
+    try {
+      const r = await api('/api/cli/profiles/delete', {id: pid});
+      CLI_STATE = r.state;
+      cliProbeResults.delete(pid);
+      renderInfraHall();
+      toast('已删除配置：' + p.name);
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+
+  const cliTestBtn = e.target.closest('[data-cli-test]');
+  if (cliTestBtn) {
+    const pid = cliTestBtn.dataset.cliTest;
+    cliTestingId = pid;
+    renderInfraHall();
+    try {
+      const r = await api('/api/cli/profiles/test', {id: pid});
+      cliProbeResults.set(pid, r);
+      toast(r.msg, !r.ok);
+    } catch (err) {
+      cliProbeResults.set(pid, {ok: false, msg: err.message});
+      toast(err.message, true);
+    } finally {
+      cliTestingId = '';
+      renderInfraHall();
+    }
+    return;
+  }
+
+  const cliApplyBtn = e.target.closest('[data-cli-apply]');
+  if (cliApplyBtn) {
+    const pid = cliApplyBtn.dataset.cliApply;
+    const p = (CLI_STATE.profiles || []).find(x => x.id === pid);
+    const needsKey = p && !(p.cli === 'codex' && p.mode === 'official') && !p.has_key;
+    if (needsKey) {
+      openCliModal(p, {focusKey: true});
+      toast('请先填入 API Key 后点击「保存并启用」');
+      return;
+    }
+    cliApplyingId = pid;
+    renderInfraHall();
+    try {
+      const r = await api('/api/cli/profiles/apply', {id: pid});
+      CLI_STATE = r.state;
+      toast(r.msg + '（新开终端生效）');
+    } catch (err) { toast(err.message, true); }
+    finally {
+      cliApplyingId = '';
+      renderInfraHall();
+    }
     return;
   }
 
@@ -2093,21 +2570,64 @@ $('#btn-split').onclick = () => {
   syncPanesLayout();
 };
 $('#btn-swap-panes').onclick = () => {
-  if (!splitMode) return;
-  const tmp = leftId;
-  leftId = rightId || 'home';
-  rightId = tmp === 'home' ? null : tmp;
-  if (!rightId) splitMode = false;
+  if (!splitMode || !rightId) return;
+  if (leftId === 'home') return toast('Home 仪表盘只能显示在左栏'); // 右栏没有仪表盘容器，换过去是空白
+  [leftId, rightId] = [rightId, leftId];
   syncPanesLayout();
 };
 $('#btn-close-right').onclick = () => { splitMode = false; focusedPane = 'left'; syncPanesLayout(); };
 
 $('#btn-reload-frame').onclick = () => {
   const curId = splitMode && focusedPane === 'right' ? rightId : leftId;
-  if (!curId || isBuiltinView(curId)) { refreshWorkspace(true); toast('已刷新工作区状态'); return; }
+  if (!curId || isBuiltinView(curId)) { location.reload(); return; }
   const slot = mountedSlots.get(curId);
   const entry = findEntry(curId);
-  if (slot && slot.iframe && entry) { slot.iframe.src = entry.url; toast('正在刷新 ' + entry.name); }
+  if (slot && slot.iframe && entry) {
+    // 带时间戳绕开 HTTP 缓存：被服务端无缓存头的旧响应启发式缓存时，同 URL 重设 src 仍会拿到旧页
+    const [base, hash = ''] = entry.url.split('#');
+    slot.iframe.src = base + (base.includes('?') ? '&' : '?') + '_r=' + Date.now() + (hash && '#' + hash);
+    toast('正在刷新 ' + entry.name);
+  }
+};
+// 服务进程换代检测：只有拿到不同于本页的 BOOT_ID 才说明已切到新进程（新 TOKEN），此时刷新页面
+let bootReloading = false;
+let bootChecking = false;
+async function checkBootChanged() {
+  if (bootReloading) return true;
+  if (bootChecking) return false;
+  bootChecking = true;
+  try {
+    const d = await (await fetch('/api/boot', {cache: 'no-store', signal: AbortSignal.timeout(1000)})).json();
+    if (d.boot_id && d.boot_id !== BOOT_ID) {
+      bootReloading = true;
+      toast('新服务已就绪，正在刷新…');
+      location.reload();
+      return true;
+    }
+  } catch (e) {}
+  finally { bootChecking = false; }
+  return false;
+}
+$('#btn-restart-workhub').onclick = async () => {
+  if (!confirm('确定要重启 WorkHub 服务吗？（托盘与服务极速重载，桌面层保留并自动刷新）')) return;
+  const btn = $('#btn-restart-workhub');
+  btn.disabled = true;
+  try {
+    const r = await api('/api/workhub/restart', {});
+    toast(r.msg || '正在重启 WorkHub 服务…', true);
+    const startedAt = Date.now();
+    const timer = setInterval(async () => {
+      if (await checkBootChanged()) return clearInterval(timer);
+      if (Date.now() - startedAt > 10000) {
+        clearInterval(timer);
+        btn.disabled = false;
+        toast('重启等待超时，请手动刷新页面', true);
+      }
+    }, 150);
+  } catch (err) {
+    btn.disabled = false;
+    toast('重启失败：' + err.message, true);
+  }
 };
 $('#btn-open-ext').onclick = () => {
   const curId = splitMode && focusedPane === 'right' ? rightId : leftId;
@@ -2145,21 +2665,26 @@ function renderCmd() {
   const all = [
     {type: 'space', id: 'home', name: 'Space · Home 总览仪表盘', sub: '空间', icon: 'grid', kw: 'home 首页 总览'},
     {type: 'space', id: 'infra', name: 'Space · Infra 研发与 AI 基建', sub: '空间', icon: 'cpu', kw: 'infra 研发 看板 代理'},
+    {type: 'space', id: 'infra', name: 'AI CLI 配置切换中心（Claude / Codex）', sub: 'Infra', icon: 'cpu', kw: 'cli claude codex glm packyapi gpt apikey settings 配置 切换'},
     {type: 'space', id: 'studio', name: 'Space · Studio 作品、论文与技术项目', sub: '空间', icon: 'graduation', kw: 'studio 作品 论文 技术项目'},
     {type: 'space', id: 'arcade', name: 'Space · Arcade Steam 游戏与娱乐', sub: '空间', icon: 'gamepad', kw: 'arcade steam 游戏 娱乐'},
-    {type: 'space', id: 'system', name: 'Space · System 桌面软件与文件箱', sub: '空间', icon: 'monitor', kw: 'system 软件 文件 桌面'},
+    {type: 'space', id: 'system', name: 'Space · System 已安装软件与文件箱', sub: '空间', icon: 'monitor', kw: 'system 软件 文件 桌面 开始菜单'},
     ...(ARCADE_STATE.games || []).map(g => ({type: 'steam', id: String(g.appid), name: `Steam：${g.name}`, sub: `App ${g.appid}`, icon: 'gamepad', kw: `steam 游戏 ${g.name} ${g.appid}`})),
+    ...(ARCADE_STATE.epic_games || []).map(g => ({type: 'epic', id: String(g.appid), launch_uri: g.launch_uri || '', name: `Epic：${g.name}`, sub: 'Epic 游戏', icon: 'epic', kw: `epic 游戏 ${g.name} ${g.appid}`})),
     ...(W.local_apps || []).filter(a => a.installed).map(a => ({type: 'app', id: a.id, name: `启动：${a.name}`, sub: '本机应用', icon: a.icon, kw: `app 应用 ${a.name} ${a.desc}`})),
-    ...(D_ITEMS.apps || []).map(a => ({type: 'ditem', path: a.path, name: `软件：${a.name}`, sub: a.category, icon: 'rocket', kw: `桌面软件 ${a.name} ${a.category}`})),
+    ...(D_ITEMS.apps || []).map(a => ({type: 'ditem', path: a.path, name: `软件：${a.name}`, sub: a.category, icon: 'rocket', kw: `软件 app ${a.name} ${a.category} ${a.folder}`})),
     ...(D_ITEMS.files || []).map(f => ({type: 'ditem', path: f.path, name: `文件：${f.name}`, sub: f.folder, icon: 'file', kw: `桌面文件 ${f.name} ${f.folder}`})),
     ...W.entries.map(e => ({type: 'entry', id: e.id, name: e.name, sub: e.space || e.group, icon: e.icon, kw: `${e.name} ${e.subtitle} ${e.keywords || ''} ${e.url}`})),
     ...W.workflows.map(w => ({type: 'wf', id: w.id, name: '工作流：' + w.name, sub: '一键分屏', icon: 'play', kw: `${w.name} ${w.desc}`})),
   ];
-  cmdItems = q ? all.filter(x => x.kw.toLowerCase().includes(q)) : all;
+  const matches = q ? all.filter(x => x.kw.toLowerCase().includes(q)) : all;
+  cmdItems = q ? matches : matches.slice(0, 80);
   cmdIdx = Math.min(cmdIdx, Math.max(0, cmdItems.length - 1));
   $('#cmd-list').innerHTML = cmdItems.map((it, i) =>
     `<button class="cmd-item${i === cmdIdx ? ' sel' : ''}" data-ci="${i}">${iconSvg(it.icon)}<span>${esc(it.name)}</span><span class="sub">${esc(it.sub)}</span></button>`
   ).join('') || '<div style="padding:18px;text-align:center;color:var(--ink-3)">未找到匹配项</div>';
+  const selEl = $('#cmd-list .cmd-item.sel');
+  if (selEl) selEl.scrollIntoView({block: 'nearest'});
 }
 function execCmd(item, split = false) {
   closeCmd();
@@ -2167,25 +2692,32 @@ function execCmd(item, split = false) {
   if (item.type === 'wf') runWorkflow(item.id);
   else if (item.type === 'space') jumpSpace(item.id, true);
   else if (item.type === 'steam') launchSteamGame(item.id);
+  else if (item.type === 'epic') launchEpicGame(item.launch_uri);
   else if (item.type === 'app') launchApp(item.id);
   else if (item.type === 'ditem') openDesktopItem(item.path, false);
   else openEntry(item.id, split ? 'right' : 'left');
 }
 
+// 桌面软件/文件搜索框统一处理：拼音输入法组字期间不重建视图，避免打断输入
+function onDeskSearchInput(el) {
+  if (el.id === 'dapp-search') dAppQuery = el.value;
+  else dFileQuery = el.value;
+  renderSystemHall();
+  const inp = document.getElementById(el.id);
+  if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+const isDeskSearch = el => !!el && (el.id === 'dapp-search' || el.id === 'dfile-search');
+
 document.addEventListener('input', e => {
-  if (e.target && e.target.id === 'dapp-search') {
-    dAppQuery = e.target.value;
-    renderSystemHall();
-    const inp = $('#dapp-search');
-    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
-  } else if (e.target && e.target.id === 'dfile-search') {
-    dFileQuery = e.target.value;
-    renderSystemHall();
-    const inp = $('#dfile-search');
-    if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  if (e.isComposing) return;
+  if (isDeskSearch(e.target)) {
+    onDeskSearchInput(e.target);
   } else if (e.target && e.target.id === 'quick-filter') {
     renderQuickModalList();
   }
+});
+document.addEventListener('compositionend', e => {
+  if (isDeskSearch(e.target)) onDeskSearchInput(e.target);
 });
 
 $('#btn-cmd').onclick = openCmd;
@@ -2202,7 +2734,9 @@ $('#cmd-list').addEventListener('click', e => {
 });
 $('#cmd-modal').addEventListener('click', e => { if (e.target === $('#cmd-modal')) closeCmd(); });
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); return; }
+  // Esc 统一关闭当前可见的弹窗
+  if (e.key === 'Escape') document.querySelectorAll('.modal-bg').forEach(m => { if (!m.hidden) m.hidden = true; });
 });
 
 /* ============ 添加入口与自定义快启弹窗交互 ============ */
@@ -2254,6 +2788,93 @@ $('#quick-form').onsubmit = async e => {
   toast(`已保存 ${checked.length} 个首页快启项`);
 };
 
+$('#cli-f-cli').addEventListener('change', syncCliModalVisibility);
+$('#cli-f-mode').addEventListener('change', syncCliModalVisibility);
+$('#btn-cli-cancel').onclick = () => { $('#cli-modal').hidden = true; };
+$('#cli-modal').addEventListener('click', e => { if (e.target === $('#cli-modal')) $('#cli-modal').hidden = true; });
+$('#btn-cli-clearkey').onclick = () => {
+  cliClearKeyFlag = true;
+  $('#cli-f-key').value = '';
+  $('#cli-f-key').placeholder = '已标记清空，保存后将清除该方案的 API Key';
+  toast('已标记清空 API Key');
+};
+$('#btn-cli-reveal').onclick = async () => {
+  const inp = $('#cli-f-key');
+  if (inp.type === 'text') {
+    inp.type = 'password';
+    $('#btn-cli-reveal').textContent = '显示';
+    return;
+  }
+  const pid = $('#cli-f-id').value;
+  if (!inp.value && pid) {
+    try {
+      const r = await api('/api/cli/profiles/reveal', {id: pid});
+      if (r.api_key) inp.value = r.api_key;
+    } catch (err) { toast(err.message, true); return; }
+  }
+  inp.type = 'text';
+  $('#btn-cli-reveal').textContent = '隐藏';
+};
+document.querySelectorAll('#cli-form [data-cli-submit]').forEach(btn => {
+  btn.addEventListener('click', () => { cliSubmitMode = btn.dataset.cliSubmit; });
+});
+$('#cli-form').onsubmit = async e => {
+  e.preventDefault();
+  const pid = $('#cli-f-id').value.trim();
+  const cli = $('#cli-f-cli').value;
+  const rawKey = $('#cli-f-key').value.trim();
+  const payload = {
+    id: pid,
+    cli,
+    name: $('#cli-f-name').value.trim(),
+    provider_tag: $('#cli-f-tag').value.trim(),
+    base_url: $('#cli-f-base').value.trim(),
+    note: $('#cli-f-note').value.trim(),
+  };
+  if (cliClearKeyFlag) {
+    payload.clear_key = true;
+  } else if (rawKey) {
+    payload.api_key = rawKey;
+  } else if (pid) {
+    payload.api_key = '__KEEP__';
+  } else {
+    payload.api_key = '';
+  }
+
+  if (cli === 'claude') {
+    payload.default_alias = $('#cli-f-alias').value;
+    payload.model_main = $('#cli-f-cmodel').value.trim();
+    payload.model_sonnet = $('#cli-f-sonnet').value.trim();
+    payload.model_opus = $('#cli-f-opus').value.trim();
+    payload.model_haiku = $('#cli-f-haiku').value.trim();
+  } else {
+    payload.mode = $('#cli-f-mode').value;
+    payload.model_main = $('#cli-f-xmodel').value.trim();
+    payload.reasoning_effort = $('#cli-f-effort').value;
+    payload.provider_id = $('#cli-f-pid').value.trim();
+    payload.wire_api = $('#cli-f-wire').value;
+  }
+
+  try {
+    const saved = await api('/api/cli/profiles/save', payload);
+    CLI_STATE = saved.state;
+    activeCliTab = cli;
+    cliProbeResults.delete(saved.id);
+    if (cliSubmitMode === 'apply') {
+      const applied = await api('/api/cli/profiles/apply', {id: saved.id});
+      CLI_STATE = applied.state;
+      toast(applied.msg + '（新开终端生效）');
+    } else {
+      toast('已保存配置方案');
+    }
+    $('#cli-modal').hidden = true;
+    renderInfraHall();
+  } catch (err) {
+    toast(err.message, true);
+    renderInfraHall();
+  }
+};
+
 /* ============ 初始化与防闪烁增量轮询 ============ */
 let lastWorkspaceSig = '';
 function workspaceSig(ws) {
@@ -2268,7 +2889,11 @@ function workspaceSig(ws) {
   });
 }
 
+let workspaceLoading = false;
+let pendingRender = false;
 async function refreshWorkspace(force = false) {
+  if (workspaceLoading) return;
+  workspaceLoading = true;
   try {
     const next = await api('/api/workspace');
     const sig = workspaceSig(next);
@@ -2276,26 +2901,161 @@ async function refreshWorkspace(force = false) {
     if (!force && sig === lastWorkspaceSig) return;
     lastWorkspaceSig = sig;
     applyPrefs();
+    // 正在输入时只更新数据不重绘，等输入框失焦后再补画，避免丢焦点丢字
+    const ae = document.activeElement;
+    if (!force && ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) { pendingRender = true; return; }
     renderAllViews();
-  } catch (e) {}
+  } catch (e) { console.warn(e); }
+  finally { workspaceLoading = false; }
+}
+// 焦点彻底离开输入框（点空白处/切窗口）才补画；焦点转到按钮或其它输入框时不画，避免把点击目标重建掉
+document.addEventListener('focusout', e => {
+  if (!pendingRender || e.relatedTarget) return;
+  pendingRender = false;
+  renderAllViews();
+});
+
+/* ============ 副屏堆叠模式：按 W.secondary.panes 纵向堆叠 iframe ============ */
+const SCREEN2_RATIOS_KEY = 'workhub.screen2.ratios';
+async function initScreen2() {
+  const root = document.createElement('div');
+  root.id = 'screen2-root';
+  document.body.appendChild(root);
+
+  const ids = (W.secondary && W.secondary.enabled && Array.isArray(W.secondary.panes)) ? W.secondary.panes : [];
+  const entries = ids.map(id => findEntry(id)).filter(Boolean); // 找不到的 entry 直接跳过
+  if (!entries.length) {
+    root.innerHTML = '<div class="s2-loading frame-loading">副屏未配置或没有可用的面板</div>';
+    return;
+  }
+
+  // 各 pane 高度比例（%）：localStorage 有且长度匹配才恢复，否则均分
+  let ratios;
+  try { ratios = JSON.parse(localStorage.getItem(SCREEN2_RATIOS_KEY) || 'null'); } catch { ratios = null; }
+  if (!Array.isArray(ratios) || ratios.length !== entries.length) {
+    const def = W.secondary.ratios; // 可选默认比例（local_config secondary.ratios）
+    ratios = (Array.isArray(def) && def.length === entries.length) ? def.slice() : entries.map(() => 100 / entries.length);
+  }
+
+  entries.forEach((entry, i) => {
+    const pane = document.createElement('div');
+    pane.className = 's2-pane';
+    pane.style.flex = `0 1 ${ratios[i]}%`;
+    pane.innerHTML =
+      `<div class="s2-bar"><span class="s2-title">${esc(entry.name)}</span>` +
+      `<button class="s2-reload" title="刷新">↻</button></div>` +
+      `<div class="s2-body"><div class="s2-loading frame-loading"><div class="spinner"></div><div class="s2-msg">正在加载 ${esc(entry.name)}…</div></div></div>`;
+    root.appendChild(pane);
+    const body = pane.querySelector('.s2-body');
+    const msgEl = pane.querySelector('.s2-msg');
+
+    // 副屏 pane 统一带 compact=1，支持的控制台（如代理中心）据此切紧凑一屏布局
+    const src = entry.url + (entry.url.includes('?') ? '&' : '?') + 'compact=1';
+    const load = () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = entry.name;
+      iframe.onload = () => { const ld = body.querySelector('.s2-loading'); if (ld) ld.remove(); };
+      body.appendChild(iframe);
+      // 兜底：15 秒仍未触发 onload 也撤掉遮罩，避免永久卡在加载态
+      setTimeout(() => { const ld = body.querySelector('.s2-loading'); if (ld) ld.remove(); }, 15000);
+    };
+
+    pane.querySelector('.s2-reload').addEventListener('click', () => {
+      const iframe = body.querySelector('iframe');
+      if (iframe) iframe.src = src; // 重新赋 src 即整页重载
+    });
+
+    // 需要拉起服务：先 POST 启动，过 3 秒再加载 iframe
+    if (entry.service && !entry.up) {
+      msgEl.textContent = `正在启动 ${entry.name} 所需服务…`;
+      api('/api/service/start', {id: entry.service})
+        .then(r => {
+          if (r.workspace) W = r.workspace;
+          msgEl.textContent = '服务已启动，正在加载…';
+          setTimeout(load, 3000);
+        })
+        .catch(err => { msgEl.textContent = `启动失败：${err.message}`; });
+    } else {
+      load();
+    }
+  });
+
+  // FancyZones 有副屏布局时以它为准（不出分隔条，改边界走 FancyZones 编辑器），每 3 秒同步一次
+  // 拖分隔条松手后写回 FancyZones，外部改了 FancyZones 布局这里也每 3 秒跟随
+  let fzMode = false, anyDragging = false;
+  const syncFZ = async () => {
+    if (anyDragging) return;
+    try {
+      const r = await api('/api/screen2/layout');
+      if (Array.isArray(r.ratios) && r.ratios.length === entries.length) {
+        fzMode = true;
+        ratios = r.ratios.slice();
+        root.querySelectorAll('.s2-pane').forEach((p, i) => { p.style.flex = `0 1 ${ratios[i]}%`; });
+      }
+    } catch {}
+  };
+  await syncFZ();
+  setInterval(syncFZ, 3000);
+
+  // 相邻 pane 间分隔条：拖动调整上下高度，比例存 localStorage
+  for (let i = 0; i < entries.length - 1; i++) {
+    const sp = document.createElement('div');
+    sp.className = 's2-splitter';
+    root.insertBefore(sp, root.children[2 * i + 1]);
+    let dragging = false;
+    sp.addEventListener('mousedown', () => {
+      dragging = true; anyDragging = true; sp.classList.add('dragging');
+      document.body.style.userSelect = 'none';
+      root.querySelectorAll('iframe').forEach(f => { f.style.pointerEvents = 'none'; }); // 防止 iframe 吞鼠标事件
+    });
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const rect = root.getBoundingClientRect();
+      let delta = ((e.movementY || 0) / rect.height) * 100;
+      // 先钳制 delta 保证双方都在 8%~84% 区间内，比例总和守恒
+      const lo = Math.max(8 - ratios[i], ratios[i + 1] - 84);
+      const hi = Math.min(ratios[i + 1] - 8, 84 - ratios[i]);
+      delta = Math.min(Math.max(delta, lo), hi);
+      ratios[i] += delta;
+      ratios[i + 1] -= delta;
+      root.children[2 * i].style.flex = `0 1 ${ratios[i]}%`;
+      root.children[2 * i + 2].style.flex = `0 1 ${ratios[i + 1]}%`;
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false; sp.classList.remove('dragging');
+      document.body.style.userSelect = '';
+      root.querySelectorAll('iframe').forEach(f => { f.style.pointerEvents = ''; });
+      anyDragging = false;
+      if (fzMode) api('/api/screen2/layout', {ratios}).catch(() => {});
+      else try { localStorage.setItem(SCREEN2_RATIOS_KEY, JSON.stringify(ratios)); } catch {}
+    });
+  }
 }
 
 (async () => {
   await refreshWorkspace(true);
-  syncPanesLayout();
-  loadDesktopItems();
-  loadArcadeGames(false);
-  loadTelemetry();
+  if (IS_SCREEN2) {
+    // 副屏堆叠模式：不初始化主界面，只渲染纵向 pane 容器
+    initScreen2();
+  } else {
+    syncPanesLayout();
+    loadDesktopItems();
+    loadArcadeGames(false);
+    loadTelemetry();
+    loadCliProfiles();
 
-  const sp = new URLSearchParams(location.search);
-  const qOpen = sp.get('open');
-  const qWf = sp.get('wf');
-  const qScene = sp.get('scene');
-  if (qOpen || qWf || qScene) {
-    history.replaceState(null, '', IS_DESKTOP ? '/?desktop=1' : '/');
-    if (qScene) await switchScene(qScene, false);
-    if (qWf) await runWorkflow(qWf);
-    else if (qOpen) await openEntry(qOpen);
+    const sp = new URLSearchParams(location.search);
+    const qOpen = sp.get('open');
+    const qWf = sp.get('wf');
+    const qScene = sp.get('scene');
+    if (qOpen || qWf || qScene) {
+      history.replaceState(null, '', IS_SCREEN2 ? '/?desktop=1&screen=2' : (IS_DESKTOP ? '/?desktop=1' : '/'));
+      if (qScene) await switchScene(qScene, false);
+      if (qWf) await runWorkflow(qWf);
+      else if (qOpen) await openEntry(qOpen);
+    }
   }
 
   setInterval(() => {
@@ -2305,8 +3065,12 @@ async function refreshWorkspace(force = false) {
     const clk = $('#hero-clock');
     if (clk) clk.textContent = nowClock();
   }, 1000);
-  setInterval(() => { if (!document.hidden && leftId === 'home') loadTelemetry(); }, 10000);
-  setInterval(() => { if (!document.hidden) refreshWorkspace(false); }, 6000);
+  setInterval(() => { if (!document.hidden && !IS_SCREEN2 && leftId === 'home') loadTelemetry(); }, 10000);
+  // 副屏模式渲染后不再消费 workspace 数据，跳过轮询刷新避免空转
+  setInterval(() => { if (!document.hidden && !IS_SCREEN2) refreshWorkspace(false); }, 6000);
+  // 托盘菜单等外部触发的重启也要跟上（桌面层不再随重启冷启动）
+  setInterval(() => { if (!document.hidden) checkBootChanged(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkBootChanged(); });
 })();
 </script>
 </body>
