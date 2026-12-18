@@ -9,6 +9,7 @@ usage:
   pythonw tray.py --open   # start tray (if not running) and open the WorkHub App window
 """
 import ctypes
+from ctypes import wintypes
 import os
 import subprocess
 import sys
@@ -38,8 +39,11 @@ ID_SCENE_WORK = 1041
 ID_SCENE_STUDY = 1042
 ID_SCENE_PLAY = 1043
 ID_AUTOSTART = 1031
+ID_RESTART = 1098
+ID_RESTART_SHELL = 1097
 ID_EXIT = 1099
 ID_HOTKEY_WORKHUB = 1
+ID_HOTKEY_PRIMARY_DESKTOP = 2
 ID_ENTRY_BASE = 2000
 ID_WF_BASE = 2500
 
@@ -70,8 +74,82 @@ def start_desktop_shell():
         _log_tray(f'start_desktop_shell error: {e!r}')
 
 
+_PRIMARY_REVEAL_LOCK = threading.Lock()
+_PRIMARY_MINIMIZED_HWNDS: list[int] = []
+_IGNORED_REVEAL_CLASSES = frozenset({
+    'Progman',
+    'WorkerW',
+    'Shell_TrayWnd',
+    'Shell_SecondaryTrayWnd',
+    'Tauri Window',
+    'Windows.UI.Core.CoreWindow',
+    'EdgeUiInputTopWndClass',
+    'DummyDWMListenerWindow',
+})
+_IGNORED_REVEAL_TITLES = frozenset({
+    'WorkHubDesktopShell',
+    'WorkHubDesktopShell2',
+    'Program Manager',
+})
+
+
+def _list_primary_app_windows() -> list[int]:
+    """按 Z 序返回主屏（屏幕1）上当前可见、非最小化的普通顶层应用窗口句柄列表。"""
+    u32 = ctypes.windll.user32
+    dwm = ctypes.windll.dwmapi
+    u32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    u32.MonitorFromPoint.restype = wintypes.HANDLE
+    u32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    u32.MonitorFromWindow.restype = wintypes.HANDLE
+    u32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+    u32.GetWindow.restype = wintypes.HWND
+    dwm.DwmGetWindowAttribute.argtypes = [wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD]
+    dwm.DwmGetWindowAttribute.restype = ctypes.c_long
+
+    primary_hmon = int(u32.MonitorFromPoint(wintypes.POINT(0, 0), 1) or 0)
+    if not primary_hmon:
+        return []
+
+    found: list[int] = []
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def _cb(hwnd, _lp):
+        if not u32.IsWindowVisible(hwnd) or u32.IsIconic(hwnd):
+            return True
+        cloaked = wintypes.DWORD(0)
+        if dwm.DwmGetWindowAttribute(hwnd, 14, ctypes.byref(cloaked), ctypes.sizeof(cloaked)) == 0 and cloaked.value:
+            return True
+        if int(u32.MonitorFromWindow(hwnd, 2) or 0) != primary_hmon:
+            return True
+        if u32.GetWindow(hwnd, 4):  # GW_OWNER
+            return True
+        ex_style = int(u32.GetWindowLongPtrW(hwnd, -20))
+        if ex_style & (0x00000080 | 0x08000000):  # WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE
+            return True
+        style = int(u32.GetWindowLongPtrW(hwnd, -16))
+        if not (style & 0x00020000):  # WS_MINIMIZEBOX
+            return True
+        tlen = int(u32.GetWindowTextLengthW(hwnd) or 0)
+        if tlen <= 0:
+            return True
+        tbuf = ctypes.create_unicode_buffer(tlen + 1)
+        u32.GetWindowTextW(hwnd, tbuf, tlen + 1)
+        title = tbuf.value or ''
+        if not title or title in _IGNORED_REVEAL_TITLES:
+            return True
+        cbuf = ctypes.create_unicode_buffer(128)
+        u32.GetClassNameW(hwnd, cbuf, 128)
+        if (cbuf.value or '') in _IGNORED_REVEAL_CLASSES:
+            return True
+        found.append(int(hwnd))
+        return True
+
+    u32.EnumWindows(WNDENUMPROC(_cb), 0)
+    return found
+
+
 def reveal_workhub_desktop(minimize_only: bool = False):
-    """确保 WorkHubDesktopShell 运行并切回桌面将其显示出来。"""
+    """确保 WorkHubDesktopShell 运行，并仅对屏幕1上的普通应用窗口做最小化/恢复切换（不影响屏幕2）。"""
     need_wait = not bool(ctypes.windll.user32.FindWindowW(None, 'WorkHubDesktopShell'))
     start_desktop_shell()
     if need_wait:
@@ -82,17 +160,25 @@ def reveal_workhub_desktop(minimize_only: bool = False):
                 break
             time.sleep(0.15)
     try:
-        import pythoncom
-        import win32com.client
-        pythoncom.CoInitialize()
-        try:
-            shell = win32com.client.Dispatch('Shell.Application')
-            if minimize_only:
-                shell.MinimizeAll()
-            else:
-                shell.ToggleDesktop()
-        finally:
-            pythoncom.CoUninitialize()
+        u32 = ctypes.windll.user32
+        u32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+        u32.ShowWindowAsync.restype = wintypes.BOOL
+        u32.IsWindow.argtypes = [wintypes.HWND]
+        u32.IsWindow.restype = wintypes.BOOL
+        u32.IsIconic.argtypes = [wintypes.HWND]
+        u32.IsIconic.restype = wintypes.BOOL
+        with _PRIMARY_REVEAL_LOCK:
+            targets = _list_primary_app_windows()
+            if targets:
+                for h in targets:
+                    u32.ShowWindowAsync(wintypes.HWND(h), 6)  # SW_MINIMIZE
+                _PRIMARY_MINIMIZED_HWNDS[:] = targets
+            elif not minimize_only and _PRIMARY_MINIMIZED_HWNDS:
+                for h in reversed(_PRIMARY_MINIMIZED_HWNDS):
+                    wh = wintypes.HWND(h)
+                    if u32.IsWindow(wh) and u32.IsIconic(wh):
+                        u32.ShowWindowAsync(wh, 9)  # SW_RESTORE
+                _PRIMARY_MINIMIZED_HWNDS.clear()
     except Exception as e:
         _log_tray(f'reveal_workhub_desktop error: {e!r}')
 
@@ -105,13 +191,29 @@ def stop_desktop_shell():
         if DESKTOP_SHELL_PID_FILE.is_file():
             pid_txt = DESKTOP_SHELL_PID_FILE.read_text(encoding='utf-8').strip()
             if pid_txt.isdigit():
-                no_win = getattr(subprocess, 'CREATE_NO_WINDOW', 0x08000000)
-                subprocess.run(
-                    ['taskkill', '/PID', pid_txt, '/F'],
-                    capture_output=True, creationflags=no_win, timeout=5,
-                )
+                server.kill_pid_if(int(pid_txt), server.PYTHON_IMAGES)  # PID 可能已被系统复用，只杀 python
     except Exception as e:
         _log_tray(f'stop_desktop_shell error: {e!r}')
+
+
+def restart_desktop_shell():
+    stop_desktop_shell()
+    deadline = time.time() + 2.0
+    while time.time() < deadline and ctypes.windll.user32.FindWindowW(None, 'WorkHubDesktopShell'):
+        time.sleep(0.05)
+    start_desktop_shell()
+
+
+def _wait_pid_exit(pid: int, timeout: float) -> bool:
+    """等待进程退出；进程不存在也算已退出。"""
+    k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    h = k32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not h:
+        return ctypes.get_last_error() != 5  # ACCESS_DENIED = 进程还在只是打不开，不能当已退出
+    try:
+        return k32.WaitForSingleObject(h, int(timeout * 1000)) == 0
+    finally:
+        k32.CloseHandle(h)
 
 
 def _log_tray(msg: str):
@@ -148,15 +250,20 @@ class WorkHubTrayApp:
             0, 0, self.hinst, None,
         )
         self._add_tray_icon()
-        try:
-            ctypes.windll.user32.RegisterHotKey(
-                self.hwnd,
-                ID_HOTKEY_WORKHUB,
-                win32con.MOD_CONTROL | win32con.MOD_ALT,
-                ord('W'),
-            )
-        except Exception as e:
-            _log_tray(f'RegisterHotKey Ctrl+Alt+W failed: {e!r}')
+        for hk_id, vk, label in (
+            (ID_HOTKEY_WORKHUB, ord('W'), 'Ctrl+Alt+W'),
+            (ID_HOTKEY_PRIMARY_DESKTOP, ord('D'), 'Ctrl+Alt+D'),
+        ):
+            try:
+                if not ctypes.windll.user32.RegisterHotKey(
+                    self.hwnd,
+                    hk_id,
+                    win32con.MOD_CONTROL | win32con.MOD_ALT,
+                    vk,
+                ):  # 返回 0 不抛异常：多半是热键被别的程序占了
+                    _log_tray(f'RegisterHotKey {label} failed: winerr={ctypes.GetLastError()}')
+            except Exception as e:
+                _log_tray(f'RegisterHotKey {label} failed: {e!r}')
 
     def _load_icon(self):
         ico = server.WORKHUB_ICO
@@ -200,13 +307,13 @@ class WorkHubTrayApp:
         menu = win32gui.CreatePopupMenu()
         self._entry_cmd_map = {}
         self._wf_cmd_map = {}
-        win32gui.AppendMenu(menu, win32con.MF_STRING, ID_SHOW_DESKTOP_SHELL, '显示 / 启动 WorkHub 桌面层')
+        win32gui.AppendMenu(menu, win32con.MF_STRING, ID_SHOW_DESKTOP_SHELL, '显示屏幕1 WorkHub 桌面 (Ctrl+Alt+D)')
         win32gui.AppendMenu(menu, win32con.MF_STRING, ID_HIDE_DESKTOP_SHELL, '关闭 WorkHub 桌面层（显露原生壁纸）')
         win32gui.AppendMenu(menu, win32con.MF_STRING, ID_OPEN_HOME, '独立窗口打开 WorkHub')
         win32gui.SetMenuDefaultItem(menu, ID_OPEN_HOME, False)
         win32gui.AppendMenu(menu, win32con.MF_SEPARATOR, 0, '')
 
-        for idx, entry in enumerate(e for e in server.BUILTIN_ENTRIES if not e.get('external'))[:8]:
+        for idx, entry in enumerate([e for e in server.BUILTIN_ENTRIES if not e.get('external')][:8]):
             cid = ID_ENTRY_BASE + idx
             self._entry_cmd_map[cid] = entry['id']
             win32gui.AppendMenu(menu, win32con.MF_STRING, cid, entry['name'])
@@ -228,6 +335,8 @@ class WorkHubTrayApp:
             win32con.MF_CHECKED if server.get_autostart_enabled() else win32con.MF_UNCHECKED
         )
         win32gui.AppendMenu(menu, autostart_flags, ID_AUTOSTART, '开机自动启动')
+        win32gui.AppendMenu(menu, win32con.MF_STRING, ID_RESTART, '重启 WorkHub（极速重载服务，保留桌面层）')
+        win32gui.AppendMenu(menu, win32con.MF_STRING, ID_RESTART_SHELL, '重启桌面层（冷启动 WebView2）')
         win32gui.AppendMenu(menu, win32con.MF_STRING, ID_EXIT, '退出 WorkHub')
 
         pos = win32gui.GetCursorPos()
@@ -262,6 +371,10 @@ class WorkHubTrayApp:
                 server.set_autostart_enabled(not server.get_autostart_enabled())
             except Exception:
                 pass
+        elif cmd_id == ID_RESTART:
+            server.restart_workhub()
+        elif cmd_id == ID_RESTART_SHELL:
+            threading.Thread(target=restart_desktop_shell, daemon=True).start()
         elif cmd_id == ID_EXIT:
             win32gui.DestroyWindow(self.hwnd)
 
@@ -275,7 +388,7 @@ class WorkHubTrayApp:
             elif lparam in (win32con.WM_RBUTTONUP, win32con.WM_CONTEXTMENU):
                 self._show_context_menu()
             return 0
-        if msg == win32con.WM_HOTKEY and wparam == ID_HOTKEY_WORKHUB:
+        if msg == win32con.WM_HOTKEY and wparam in (ID_HOTKEY_WORKHUB, ID_HOTKEY_PRIMARY_DESKTOP):
             threading.Thread(target=reveal_workhub_desktop, daemon=True).start()
             return 0
         if msg == win32con.WM_COMMAND:
@@ -286,30 +399,57 @@ class WorkHubTrayApp:
             win32gui.DestroyWindow(hwnd)
             return 0
         if msg == win32con.WM_DESTROY:
-            try:
-                ctypes.windll.user32.UnregisterHotKey(hwnd, ID_HOTKEY_WORKHUB)
-            except Exception:
-                pass
+            for hk_id in (ID_HOTKEY_WORKHUB, ID_HOTKEY_PRIMARY_DESKTOP):
+                try:
+                    ctypes.windll.user32.UnregisterHotKey(hwnd, hk_id)
+                except Exception:
+                    pass
             self._remove_tray_icon()
-            threading.Thread(target=stop_desktop_shell, daemon=True).start()
+            if not server.RESTARTING:
+                stop_desktop_shell()
             if self.servers:
                 for srv in self.servers:
                     if srv:
-                        threading.Thread(target=srv.shutdown, daemon=True).start()
+                        try:
+                            srv.server_close()
+                        except Exception:
+                            pass
             win32gui.PostQuitMessage(0)
             return 0
         return win32gui.DefWindowProc(hwnd, msg, wparam, lparam)
 
     def run(self, open_now: bool = False):
         self.servers = server.start_servers_in_threads()
-        threading.Timer(0.4, start_desktop_shell).start()
+        threading.Timer(0.15, start_desktop_shell).start()
         if open_now:
             threading.Timer(0.35, server.open_app_window).start()
         win32gui.PumpMessages()
+        server.clear_pid_file()
+        os._exit(0)  # 不等残留的非 daemon 线程，尽快释放 PID 让重启的新进程接管
 
 
 def main():
-    open_now = '--open' in sys.argv[1:] or '--app' in sys.argv[1:]
+    args = sys.argv[1:]
+    open_now = '--open' in args or '--app' in args
+    if '--restart' in args:
+        # 等旧进程（由 server.restart_workhub 传 --pid）整个退出再接管：端口、托盘图标都随之释放，
+        # 不再用 port_open 轮询（Windows 下每次探测空闲端口要耗满 0.35s 超时）
+        pid_arg = next((a[6:] for a in args if a.startswith('--pid=')), '')
+        if not pid_arg and server.PID_FILE.is_file():
+            pid_arg = server.PID_FILE.read_text(encoding='utf-8').strip()
+        old_tray = win32gui.FindWindow('WorkHubTrayWindowClass', 'WorkHubTrayHost')
+        if old_tray:
+            try:
+                win32gui.PostMessage(old_tray, win32con.WM_CLOSE, 0, 0)
+            except Exception:
+                pass
+        if pid_arg.isdigit() and int(pid_arg) != os.getpid():
+            if not _wait_pid_exit(int(pid_arg), 1.5):
+                _log_tray(f'Restart: old pid {pid_arg} did not exit in 1.5s, force killing.')
+                server.kill_pid_if(int(pid_arg), server.PYTHON_IMAGES)
+                _wait_pid_exit(int(pid_arg), 1.0)
+            WorkHubTrayApp().run(open_now=open_now)
+            return
     tray_alive = bool(win32gui.FindWindow('WorkHubTrayWindowClass', 'WorkHubTrayHost'))
     if server.port_open(server.PORT):
         if tray_alive:
@@ -329,4 +469,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception:
+        import traceback
+        _log_tray(traceback.format_exc())
+        raise
